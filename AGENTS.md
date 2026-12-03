@@ -388,6 +388,8 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 - 2026-12-03 — Regra do usuário: **cada vídeo de episódio fica numa pasta só dele** (a pasta do vídeo é a raiz do episódio). Se chegar um vídeo solto, crie a pasta com o nome do episódio e mova o vídeo para dentro antes de preparar.
 - 2026-12-03 — Painel central: o editar_cortes.ps1 APAGA a trava (.em_edicao.json) ao abrir, mesmo com outra IA viva quando o usuário força. Em teste use `-Simular`, que não mexe na trava. Para saber o número da janela de uma sessão: Win32_Process do claude.exe → processo pai (powershell). Para fotografar uma página do painel: Edge `--headless=new --screenshot=... --virtual-time-budget=8000` chamado por Start-Process -Wait (direto no PowerShell ele não grava).
 
+- Lista de cortes: o usuario ASSISTE antes de aprovar, no player do Painel (botao "Assistir"), que toca os trechos de work/cortes_bruto.json ou work/cortes.json (o mais recente) direto do video do episodio, sem render. Grave a proposta nesse formato [["IGxx","titulo",[[ini,fim],...]],...] e marque a coluna Premiere do ESTADO como "proposto". As decisoes voltam como LISTA APROVADA / FORA DA LISTA + recado em work/RECADOS.md.
+
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.
 - Arquivo em uso pelo After não pode ser sobrescrito. Por isso o `gen.py` cria uma pasta de efeitos nova a cada rodada.
