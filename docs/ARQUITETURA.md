@@ -102,3 +102,4 @@ mindmap
 - Edge em modo app: se já houver janela do mesmo perfil, o `Popen` volta na hora. O painel espera o `lockfile` do perfil sumir antes de desligar.
 - Edge headless para fotografar o painel: rode com `Start-Process -Wait` (chamado direto no PowerShell, não grava o png).
 - Não há pytest nesta máquina, e não se instala nada sem permissão: os testes usam `unittest` (biblioteca padrão).
+- Edit Link: o comando livre (`execute_extendscript`) pede confirmação no painel dele dentro do Premiere, e se o usuário não aceitar volta "recusou o comando livre" (2026-12-03). Não insistir. Testar a biblioteca `pr_lib.jsx` só com o OK do usuário ou pela Ponte Kit.
