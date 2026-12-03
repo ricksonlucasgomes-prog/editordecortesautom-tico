@@ -124,6 +124,7 @@ python "D:/Kit Cortes/scripts/<script>.py" <args>
 
 **1f. Montar no Premiere** (pelo Higgsfield, que conecta no Premiere):
 - antes de tudo, rode `abrir_projeto.py pr`: abre sozinho o .prproj do episódio no Premiere (não faz nada se já estiver aberto). Não peça ao usuário para abrir;
+- caminho mais usado (só Edit Link): import_media → create_sequence_from_clips ("BASE 9x16") → set_sequence_settings 1080x1920 → duplicate_sequence clearContents=true para cada IG (guarde os ids em work\seqs.json) → `el_montar.py <id do vídeo> IG01 IG02 ...` (gera el_batch_IGxx.json em quadros exatos do fps do vídeo) → add_to_timeline_batch → `el_tf.py [--escala 178] IG01=ids,...` (el_tf.json) → set_clip_properties_batch;
 - crie uma sequência por corte, com nome `IG01 - Título`, em 1080x1920 e 29,97 fps;
 - pegue o id do vídeo do episódio com `pr_list_project_items`;
 - rode `premiere_plano.py IG01 <id>` para gerar `IG01_cutplan.json`;
