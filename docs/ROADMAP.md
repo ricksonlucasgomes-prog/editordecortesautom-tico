@@ -12,8 +12,8 @@ O Painel (aba Software) lê este arquivo: fases são títulos `## Fase`, itens s
 
 ## Fase 1 — Ponte Adobe própria (sem Edit Link/Higgsfield) · meta 2026-12-05
 - [ ] Experimento: biblioteca `pr_lib.jsx` testada no Premiere aberto (somente leitura: versão, sequências, clipes, enquadramento) (~1 h)
-- [ ] Extensão CEP "Ponte Kit" (servidor local + token) para Premiere, instalada por usuário (~2 h)
-- [ ] Cliente `scripts/ponte.py` + luz "Ponte" no painel + teste de vida (~1 h)
+- [x] Extensão CEP "Ponte Kit" (servidor local + token) para Premiere, instalada por usuário (~2 h)
+- [x] Cliente `scripts/ponte.py` + luz "Ponte" no painel (teste de vida real: falta abrir o Premiere) (~1 h)
 - [ ] Montar cortes no Premiere pela Ponte (importar, sequência 1080x1920, trechos em quadros exatos) e trocar o `el_montar.py` (~3 h)
 - [ ] Enquadrar pela Ponte (escala/posição por clipe, conversão de escala do ESTADO) e trocar o `el_tf.py` (~1 h)
 - [ ] Exportar XML do corte aprovado e quadros PNG para conferência pela Ponte (~1 h)

@@ -418,7 +418,8 @@ function software() {
     <div style="margin-top:12px">${barra(tot ? fei / tot : 0, 'big')}</div>
     <div class="box prox"><h3>Próximo item</h3>${R.proximo ? `<b>${md(R.proximo.txt)}</b> <span class="sub">· ${esc(R.proximo.fase)}${R.proximo.tempo ? ' · ~' + esc(R.proximo.tempo) : ''}</span>` : 'Nenhum item aberto.'}
       <div class="acoes"><button class="btn pri" onclick="devDialogo('claude')">▶ Desenvolver com Claude</button><button class="btn" onclick="devDialogo('codex')">▶ Desenvolver com Codex</button>
-      <button class="btn" onclick="post({acao:'ci'})" ${S.ci_rodando ? 'disabled' : ''}>Rodar esteira (testes)</button></div>
+      <button class="btn" onclick="post({acao:'ci'})" ${S.ci_rodando ? 'disabled' : ''}>Rodar esteira (testes)</button>
+      <button class="btn" onclick="post({acao:'instalar_ponte'})" title="Copia a extensao Ponte Kit para o Premiere/After deste usuario">Instalar/atualizar Ponte Kit</button></div>
       <div class="chk" style="margin-top:10px">Esteira: ${ci} ${S.pendentes ? `<span>${S.pendentes} arquivo(s) mudado(s) sem commit</span>` : '<span class="ok">tudo no git</span>'}</div></div>
     <div class="cols">
       <div class="box"><h3>ROADMAP</h3>${R.fases.map(f => `<div class="fase"><div class="ft"><b>${esc(f.titulo)}</b><span class="sub">${f.feitos} de ${f.total}</span></div>${barra(f.total ? f.feitos / f.total : 0)}
@@ -448,7 +449,10 @@ async function carrega() {
     desenha();
     const ag = s.lista.filter(e => e.aguarda).length, rod = s.lista.reduce((a, e) => a + (e.trab || []).length, 0);
     document.getElementById('resumo').textContent = `${s.lista.length} episódios · ${ag} aguardando você · ${rod} rodando`;
-    document.getElementById('apps').innerHTML = Object.entries(s.apps || {}).map(([k, v]) => `<span><i class="dot ${v ? 'on' : ''}"></i>${esc(k)}</span>`).join('');
+    document.getElementById('apps').innerHTML = Object.entries(s.apps || {}).map(([k, v]) => {
+      const pt = (s.ponte || {})[k];
+      return `<span title="${pt ? 'Ponte Kit ligada: o kit manda ordens direto' : 'Ponte Kit desligada'}"><i class="dot ${v ? 'on' : ''}"></i>${esc(k)}${v ? ` <small style="color:${pt ? 'var(--ok)' : 'var(--dim)'}">ponte ${pt ? '✓' : '—'}</small>` : ''}</span>`;
+    }).join('');
     document.getElementById('hora').textContent = s.hora;
   } catch (e) {
     document.getElementById('hora').textContent = 'sem conexão';

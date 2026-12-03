@@ -210,6 +210,26 @@ def processos():
     n = PROC['nomes']
     return {'Premiere': 'adobe premiere pro.exe' in n, 'After Effects': 'afterfx.exe' in n}
 
+PONTE = {'t': 0, 'v': {}}
+def ponte_estado():
+    # Ponte Kit (nossa ponte com a Adobe): ligada no Premiere (8770) / After (8771)?
+    if time.time() - PONTE['t'] > 8:
+        try:
+            if SCRIPTS not in sys.path:
+                sys.path.insert(0, SCRIPTS)
+            import ponte
+            PONTE['v'] = {'Premiere': ponte.ligada('pr'), 'After Effects': ponte.ligada('ae')}
+        except Exception:
+            PONTE['v'] = {}
+        PONTE['t'] = time.time()
+    return PONTE['v']
+
+def instalar_ponte():
+    r = run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(KIT, 'ponte', 'instalar.ps1')], 120)
+    if r.returncode:
+        raise ValueError('Nao consegui instalar a Ponte: ' + (r.stdout + r.stderr)[-300:])
+    return (r.stdout.strip() or 'Ponte instalada.') + ' Abra ou reinicie o Premiere/After para ligar.'
+
 def eta(chave, prog):
     agora = time.time(); h = HIST.setdefault(chave, [])
     if not h or prog < h[-1][1] - 0.02:
@@ -597,7 +617,7 @@ def status(sel):
             det = resumo(sel, True)
         except Exception as ex:
             det = {'ep': sel, 'erro': str(ex)}
-    return {'lista': lista, 'sel': sel, 'det': det, 'apps': processos(), 'hora': time.strftime('%H:%M:%S'),
+    return {'lista': lista, 'sel': sel, 'det': det, 'apps': processos(), 'ponte': ponte_estado(), 'hora': time.strftime('%H:%M:%S'),
             'ferramentas': {k: {'nome': v[0], 'corte': v[1], 'desc': v[2]} for k, v in FERRAMENTAS.items()},
             'tarefas_ia': TAREFAS_IA, 'aprendizados': aprendizados(), 'software': software()}
 
@@ -668,6 +688,8 @@ def acao(d):
     a = d.get('acao'); ep = d.get('ep', '')
     if a == 'escolher_pasta':
         return {'pasta': escolher_pasta()}
+    if a == 'instalar_ponte':
+        return {'msg': instalar_ponte()}
     if a == 'ci':
         return {'msg': rodar_ci()}
     if a == 'desenvolver':
