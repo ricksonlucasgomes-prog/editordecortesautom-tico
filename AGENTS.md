@@ -390,6 +390,8 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 
 - Lista de cortes: o usuario ASSISTE antes de aprovar, no player do Painel (botao "Assistir"), que toca os trechos de work/cortes_bruto.json ou work/cortes.json (o mais recente) direto do video do episodio, sem render. Grave a proposta nesse formato [["IGxx","titulo",[[ini,fim],...]],...] e marque a coluna Premiere do ESTADO como "proposto". As decisoes voltam como LISTA APROVADA / FORA DA LISTA + recado em work/RECADOS.md.
 
+- 2026-12-03 — REGRA DO USUARIO: esquecer o desenvolvimento de software (Painel de Cortes, Ponte Kit, ROADMAP, docs/METODO). Voltar a trabalhar SO com os scripts do kit e os atalhos "CONTINUAR EDICAO", aprimorando os scripts aos poucos. Montar no Premiere pelo Higgsfield/Edit Link (deram resultado melhor). Os 8 cortes do #142 com trechos de minutos diferentes juntados foram REPROVADOS ("ficaram muito ruins"): siga SEMPRE o metodo Opus Clip (trecho corrido, comeca na frase-gancho) e mostre os cortes ja montados no Premiere, nunca lista ou player.
+
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.
 - Arquivo em uso pelo After não pode ser sobrescrito. Por isso o `gen.py` cria uma pasta de efeitos nova a cada rodada.
