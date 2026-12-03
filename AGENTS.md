@@ -401,6 +401,8 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 
 - 2026-12-03 — REGRA DO USUARIO: "Quando nao for usar o Premiere, feche-o." Salve antes (Edit Link save_project). `abrir_projeto.py ae` ja fecha o Premiere sozinho antes de abrir o After; para fechar a mao: `abrir_projeto.py fechar pr` (fecha como no X, nunca forca).
 
+- 2026-12-03 — REGRA DO USUARIO: toda tarefa em segundo plano (rastrear, transcrever, mascaras, gen, qa...) vem com ESTIMATIVA DE TERMINO em horario ("deve acabar por volta das 11h50"). Ao terminar, anote aqui o tempo real para calibrar as proximas. Tempos medidos: (ainda nenhum; o 1o e o rastrear do IG01 do #142, 40 s de corte).
+
 - 2026-12-03 — METODO OPUS CLIP (estudado a pedido do usuario; fontes: help.opus.pro virality-score e auto-headline, blog opus.pro). Padrao para escolher e montar TODO corte:
   (1) NOTA em 4 criterios, 0-10 cada (o Opus da 0-99): GANCHO (os 3 primeiros segundos param a rolagem; o algoritmo decide em ~1,5 s; ideia curta e clara: afirmacao forte ou pergunta), FLUIDEZ (segue logico ate um final que satisfaz), VALOR (informacao util ou emocao para o publico do canal), TENDENCIA (assunto quente agora). Ordene pela soma e monte so os melhores. Registre a tabela em work\notas_candidatos.md (colunas Total/Gancho/Fluxo/Valor/Tendencia/Abre com).
   (2) CHAMADA NO COMECO (payoff first): copie a frase mais forte do proprio corte (2 a 7 s, ex.: "ele vai ter que morrer primeiro pra ir pra reserva") e ponha como 1o trecho; depois o corte roda inteiro (a frase aparece de novo no lugar dela). Se a 1a frase do corte ja e o gancho (pergunta forte, afirmacao chocante), nao precisa.
