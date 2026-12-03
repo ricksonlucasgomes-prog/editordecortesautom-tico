@@ -10,3 +10,4 @@ painel/episodios.txt
 build/
 dist/
 experiments/**/saida/
+testes/ultimo_ci.*

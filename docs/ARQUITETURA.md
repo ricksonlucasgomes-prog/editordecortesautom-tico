@@ -1,0 +1,104 @@
+# Arquitetura do Kit Cortes
+Objetivo do negócio: **entregar cortes verticais de podcast (Reels/TikTok, até 60 s) com motion graphics de alta qualidade, cada vez mais rápido, para lucrar com edição.** Toda peça do software existe para isso.
+
+## Mapa mental
+```mermaid
+mindmap
+  root((Kit Cortes))
+    Interface
+      Painel de Cortes.exe
+        Episodios e progresso
+        Botoes da IA
+        Etapas com um clique
+        Aprovar e reprovar
+        Recados e regras
+        Aba Software
+    IA
+      Claude e Codex
+      editar_cortes.ps1
+      AGENTS.md manual e Aprendizados
+      claude_papel.md
+      hooks lembrete do ESTADO
+    Pipeline
+      Episodio
+        transcrever_ep
+        folhas_ep
+      Escolha dos cortes
+        refina e conferir
+        ouvir e rms
+      Premiere
+        plan_pr
+        montagem e enquadramento
+        xml_reframe
+      After
+        rastrear
+        transcrever
+        mascaras
+        gen e cfg
+        broll
+        qa
+    Ponte Adobe
+      After via run_jsx.sh
+      Premiere via Edit Link HOJE
+      Ponte Kit propria FASE 1
+    Motion
+      main.jsx
+      dinamico.jsx
+      editorial.jsx
+      broll_modelo.jsx
+      ae_lib.jsx
+    Dados do episodio
+      ESTADO DIARIO RECADOS
+      ep.json cortes.json
+      motion cfg words broll
+      tarefas
+    Qualidade e metodo
+      testes e ci.py
+      git
+      docs decisoes
+      ROADMAP
+```
+
+## Camadas (de cima para baixo; cada uma só chama a de baixo)
+| Camada | O que é | Arquivos |
+|---|---|---|
+| 1. Interface | Painel de Cortes (usuário e IA) | `painel/painel_todos.py`, `painel/painel_todos.html`, `Painel de Cortes.exe` |
+| 2. Orquestração | Abrir a IA com o pedido certo; rodar etapas rastreáveis | `editar_cortes.ps1`, `scripts/tarefa.py`, `claude_papel.md`, `claude_settings.json`, `hooks/` |
+| 3. Conhecimento | Manual, estilo, regras aprendidas, exemplos | `AGENTS.md`, `exemplos/`, `referencias/`, `docs/` |
+| 4. Pipeline | Um script por etapa, rodado de `<episódio>\work` | `scripts/*.py` (ver tabela abaixo) |
+| 5. Motion | Bibliotecas ExtendScript que montam a comp no After | `scripts/main.jsx`, `dinamico.jsx`, `editorial.jsx`, `broll_modelo.jsx`, `ae_lib.jsx` |
+| 6. Ponte Adobe | Como o kit manda ordens ao Premiere e ao After | `scripts/run_jsx.sh` (After), Edit Link (Premiere, hoje), `ponte/` + `scripts/ponte.py` (Fase 1) |
+| 7. Dados | Tudo do episódio fica na pasta dele | `<ep>\work\...`, `Rastreados\`, `Recursos\`, `Cortes\` |
+
+## Pipeline (etapa → script → entrada → saída)
+| Etapa | Script | Lê | Grava |
+|---|---|---|---|
+| 1a Transcrever episódio | `transcrever_ep.py` | vídeo (`ep.json` source) | `work/ep_words.json`, `ep_t20.txt` |
+| 1a' Folhas do episódio | `folhas_ep.py` | vídeo | `work/analise/ep_folhaNN.jpg` |
+| 1c Bordas | `refina.py` (+ `rms`/`ouvir` à mão) | `cortes_bruto.json` | `cortes.json` |
+| 1d Conferir emendas | `conferir.py` | `cortes.json` | `IGxx_chk.txt` |
+| 1e Enquadramento | `plan_pr.py` | `cortes.json` | `pr_plan.json` |
+| 1f Montar no Premiere | Edit Link → **Ponte Kit** | `pr_plan.json` | sequências IGxx |
+| 3a Ler corte aprovado | `xml_reframe.py` | `IGxx_revisado.xml` | `reframe_IGxx.json` |
+| 3b Rastrear rosto | `rastrear.py` | `reframe_IGxx.json` | `Rastreados/IGxx rastreado - *.mp4` |
+| 3c Transcrever corte | `transcrever.py` | rastreado | `motion/IGxx_words.json` |
+| 3d Recortar pessoa | `mascaras.py` → `mask.py` | rastreado + `behind` da cfg | `Recursos/Mascaras/IGxx/` |
+| 3e Roteiro | (a IA escreve) | words + manual | `motion/IGxx_cfg.json` |
+| 3f Comp no After | `gen.py --run` (+ `gen_audio.py`) | cfg + words | `motion/IGxx_build.jsx`, comp no .aep |
+| 4 B-roll | `broll.py` | `motion/IGxx_broll.json` | camadas na comp |
+| 5 Conferência | `qa.py` | comp | `motion/qa/IGxx_folhaNN.jpg` |
+| 6 Render | **o usuário** | — | `Cortes/` |
+
+## Contratos que não podem quebrar
+- Tabela `## Cortes` do `work/ESTADO.md`: 1ª coluna `IGxx` e colunas Premiere/After/B-roll/QA/Render. O painel lê esta tabela e o botão Aprovar/Reprovar escreve na coluna Premiere.
+- `work/RECADOS.md`: linhas `- [ ]` (aberto) e `- [x]` (cumprido).
+- `work/tarefas/<id>.json`: `{id, nome, corte, cmd, inicio, fim, status, codigo, pid, tarefa_pid, log}`, com status `rodando|ok|erro|cancelada|interrompida`.
+- Scripts do pipeline rodam com `cwd = <ep>\work` e acham o episódio por `work/ep.json`.
+
+## Armadilhas do software (cada obstáculo vira uma linha)
+- O git desta máquina tem `core.autocrlf=true` global. No kit está desligado (`.gitattributes: * -text`), porque `run_jsx.sh` e os .jsx não podem ser convertidos.
+- `editar_cortes.ps1` apaga a trava `.em_edicao.json` ao abrir. Em teste use `-Simular`, e com `KIT_TESTE=1` ele também não grava `painel/episodio_atual.txt`.
+- PyInstaller: `--add-data` e `--icon` são relativos ao `--specpath`. Use caminhos absolutos.
+- Edge em modo app: se já houver janela do mesmo perfil, o `Popen` volta na hora. O painel espera o `lockfile` do perfil sumir antes de desligar.
+- Edge headless para fotografar o painel: rode com `Start-Process -Wait` (chamado direto no PowerShell, não grava o png).
+- Não há pytest nesta máquina, e não se instala nada sem permissão: os testes usam `unittest` (biblioteca padrão).

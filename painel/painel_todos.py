@@ -599,12 +599,84 @@ def status(sel):
             det = {'ep': sel, 'erro': str(ex)}
     return {'lista': lista, 'sel': sel, 'det': det, 'apps': processos(), 'hora': time.strftime('%H:%M:%S'),
             'ferramentas': {k: {'nome': v[0], 'corte': v[1], 'desc': v[2]} for k, v in FERRAMENTAS.items()},
-            'tarefas_ia': TAREFAS_IA, 'aprendizados': aprendizados()}
+            'tarefas_ia': TAREFAS_IA, 'aprendizados': aprendizados(), 'software': software()}
+
+# ---------- aba Software: o painel se desenvolvendo (docs/ROADMAP.md, git, esteira testes/ci.py) ----------
+DOCS = os.path.join(KIT, 'docs')
+CI_JSON, CI_LOG = os.path.join(KIT, 'testes', 'ultimo_ci.json'), os.path.join(KIT, 'testes', 'ultimo_ci.log')
+GIT = {'t': 0, 'log': []}
+
+def roadmap(txt):
+    fases, prox = [], None
+    for l in txt.splitlines():
+        m = re.match(r'^##\s+(Fase.*?)(?:\s+·.*)?$', l)
+        if m:
+            fases.append({'titulo': m.group(1).strip(), 'itens': [], 'feitos': 0, 'total': 0}); continue
+        m = re.match(r'^\s*- \[([ xX])\]\s+(.*?)\s*(?:\(~\s*([^)]*)\))?\s*$', l)
+        if m and fases:
+            it = {'txt': m.group(2).strip(), 'feito': m.group(1) != ' ', 'tempo': (m.group(3) or '').strip()}
+            f = fases[-1]; f['itens'].append(it); f['total'] += 1; f['feitos'] += it['feito']
+            if not it['feito'] and prox is None:
+                prox = {'fase': f['titulo'], 'txt': it['txt'], 'tempo': it['tempo']}
+    return {'fases': fases, 'proximo': prox}
+
+def software():
+    if time.time() - GIT['t'] > 30:
+        try:
+            r = run(['git', '-C', KIT, 'log', '-8', '--format=%h|%cr|%s'])
+            GIT['log'] = [dict(zip(('h', 'quando', 'msg'), l.split('|', 2))) for l in r.stdout.splitlines() if l.count('|') >= 2]
+            GIT['sujo'] = len([l for l in run(['git', '-C', KIT, 'status', '--porcelain']).stdout.splitlines() if l.strip()])
+        except Exception:
+            pass
+        GIT['t'] = time.time()
+    try:
+        ci = json.loads(ler(CI_JSON) or 'null')
+    except Exception:
+        ci = None
+    rodando = bool(ci and ci.get('rodando') and vivo(ci.get('pid')))
+    return {'roadmap': roadmap(ler(os.path.join(DOCS, 'ROADMAP.md'))), 'commits': GIT['log'], 'pendentes': GIT.get('sujo', 0),
+            'ci': ci, 'ci_rodando': rodando, 'docs': sorted(os.path.relpath(p, KIT).replace('\\', '/') for p in glob.glob(os.path.join(DOCS, '**', '*.md'), recursive=True))}
+
+def rodar_ci():
+    if software()['ci_rodando']:
+        raise ValueError('A esteira ja esta rodando.')
+    with open(CI_LOG, 'w', encoding='utf-8') as f:
+        p = subprocess.Popen([PY, os.path.join(KIT, 'testes', 'ci.py')], cwd=KIT, stdout=f, stderr=subprocess.STDOUT, creationflags=NOWIN,
+                             env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+    json.dump({'rodando': True, 'pid': p.pid, 'inicio': time.time()}, open(CI_JSON, 'w', encoding='utf-8'))
+    return 'Esteira rodando (testes do software).'
+
+def desenvolver(agente, recado, ep_teste):
+    prox = software()['roadmap']['proximo']
+    if not prox:
+        raise ValueError('O ROADMAP nao tem item aberto. Combine com a IA o proximo passo.')
+    pedido = (f'DESENVOLVIMENTO DO SOFTWARE Kit Cortes (pasta {KIT}). Leia docs/METODO.md (metodo Fabio Akita: obrigatorio), '
+              f'docs/ARQUITETURA.md, docs/ROADMAP.md e docs/decisoes/. Faca SO o proximo item do ROADMAP: "{prox["txt"]}" ({prox["fase"]}). '
+              'Teste primeiro (testes/), rode python testes/ci.py, commit pequeno so com tudo verde, marque o item no ROADMAP, '
+              'registre obstaculos em Armadilhas do software (ARQUITETURA) e regras de edicao nos Aprendizados do AGENTS.md. '
+              'Nunca renderize; download e mudancas fora do kit so com permissao. '
+              + (f'Para teste real use o episodio {ep_teste}. ' if ep_teste else '') + 'Mostre o resultado ao usuario e PARE.')
+    if recado:
+        pedido += ' RECADO DO USUARIO (vale mais que o ROADMAP): ' + recado
+    arq = os.path.join(tempfile.gettempdir(), 'kit_pedido_dev.txt')
+    open(arq, 'w', encoding='utf-8').write(pedido)
+    subprocess.Popen(['powershell', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(KIT, 'desenvolver.ps1'),
+                      '-Agente', 'codex' if agente == 'codex' else 'claude', '-PedidoArquivo', arq], cwd=KIT, creationflags=NEWCON)
+    return f'{"Codex" if agente == "codex" else "Claude"} abrindo no kit para: {prox["txt"]}.'
 
 def acao(d):
     a = d.get('acao'); ep = d.get('ep', '')
     if a == 'escolher_pasta':
         return {'pasta': escolher_pasta()}
+    if a == 'ci':
+        return {'msg': rodar_ci()}
+    if a == 'desenvolver':
+        return {'msg': desenvolver(d.get('agente'), d.get('recado', '').strip(), ep if ep in episodios() else '')}
+    if a == 'abrir_doc':
+        alvo = os.path.realpath(os.path.join(KIT, d.get('p', '')))
+        if not (alvo.startswith(os.path.realpath(KIT) + os.sep) and os.path.isfile(alvo)):
+            raise ValueError('Arquivo invalido.')
+        os.startfile(alvo); return {'msg': 'Abrindo ' + os.path.basename(alvo)}
     if a == 'preparar':
         return preparar(d.get('pasta', ''))
     if ep not in episodios():

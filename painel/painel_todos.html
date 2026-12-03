@@ -132,12 +132,30 @@ td.ac .btn{margin-left:4px}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
 .zoom img{max-width:94vw;max-height:94vh}
 .erro{color:var(--bad);padding:30px}
+.abas{display:flex;gap:4px;margin-left:10px}
+.abas button{background:none;border:1px solid transparent;color:var(--sub);padding:5px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+.abas button.on{border-color:var(--acc);color:var(--txt);background:var(--card2)}
+body.sw aside{display:none}
+.fase{margin-bottom:16px}
+.fase .ft{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.fase .ft b{font-size:15px}
+.it{display:flex;gap:10px;padding:5px 0;color:var(--sub);font-size:13px;border-bottom:1px solid var(--line)}
+.it:last-child{border:0}
+.it.ok{color:var(--dim);text-decoration:line-through}
+.it.prox{color:var(--txt);font-weight:600}
+.it .tm{margin-left:auto;color:var(--dim);white-space:nowrap}
+.ci{display:inline-block;padding:3px 10px;border-radius:20px;font-weight:700;font-size:12px}
+.ci.ok{background:rgba(53,196,106,.15);color:var(--ok)}
+.ci.bad{background:rgba(255,77,79,.15);color:var(--bad)}
+.ci.run{background:rgba(74,163,255,.15);color:var(--run)}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
 @media (max-width:1100px){aside{width:260px}.cols{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
   <h1>Painel de <b>Cortes</b></h1>
+  <div class="abas"><button id="ab_ep" onclick="aba('ep')">Episódios</button><button id="ab_sw" onclick="aba('sw')">Software</button></div>
   <span id="resumo"></span>
   <div class="apps" id="apps"></div>
   <div class="hora" id="hora"></div>
@@ -152,7 +170,9 @@ td.ac .btn{margin-left:4px}
 <div class="zoom" id="zoom" onclick="this.style.display='none'"><img id="zimg" alt=""></div>
 <script>
 const TOKEN = '__TOKEN__';
-let SEL = '', ST = null, PAUSA = 0;
+let SEL = '', ST = null, PAUSA = 0, ABA = 'ep';
+try { ABA = localStorage.getItem('painel_aba') || 'ep'; } catch (e) {}
+if (/aba=sw/.test(location.search)) ABA = 'sw';
 try { SEL = localStorage.getItem('painel_sel') || ''; } catch (e) {}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = p => Math.round((p || 0) * 100);
@@ -380,15 +400,52 @@ function detalhe(d) {
     </div>
     <div class="box lst"><h3>Regras aprendidas (últimas) <button class="btn sm" onclick="regra()">+ Regra</button></h3>${(ST.aprendizados || []).slice().reverse().map(l => `<div>${md(l)}</div>`).join('')}</div>`;
 }
+function aba(a) { ABA = a; try { localStorage.setItem('painel_aba', a); } catch (e) {} if (ST) desenha(); }
+function devDialogo(agente) {
+  const p = ST.software.roadmap.proximo;
+  if (!p) return toast('O ROADMAP não tem item aberto.', true);
+  dialogo('Desenvolver com ' + (agente === 'codex' ? 'Codex' : 'Claude'), 'Próximo item do ROADMAP:\n' + p.txt + (p.tempo ? ' (~' + p.tempo + ')' : '') + '\n\nA IA segue o método (teste primeiro, esteira verde, commit pequeno) e para para você aprovar. O episódio selecionado serve de teste real.',
+    [{id: 'recado', label: 'Recado (opcional)', tipo: 'area', ph: 'Ex.: priorize o Premiere, o After pode esperar'}], 'Abrir', v => post({acao: 'desenvolver', ep: SEL, agente, recado: v.recado}));
+}
+function software() {
+  const S = ST.software, R = S.roadmap, el = document.getElementById('det');
+  const tot = R.fases.reduce((a, f) => a + f.total, 0), fei = R.fases.reduce((a, f) => a + f.feitos, 0);
+  const ci = S.ci_rodando ? '<span class="ci run">esteira rodando…</span>' : S.ci ? `<span class="ci ${S.ci.verde ? 'ok' : 'bad'}">${esc(S.ci.resumo)}</span> <span class="sub">${S.ci.fim ? tempo(Date.now() / 1000 - S.ci.fim) + ' atrás' : ''}</span>` : '<span class="sub">ainda não rodou</span>';
+  el.innerHTML = `
+    <div class="topo"><div><div class="sub">Kit Cortes · desenvolvimento pelo método Akita</div><h2>Software</h2>
+      <div class="sub">Você decide o quê e por quê; a IA faz o como, com teste primeiro, esteira verde e commit pequeno.</div></div>
+      <div class="pct"><big>${tot ? Math.round(fei * 100 / tot) : 0}%</big><div class="sub">${fei} de ${tot} itens do ROADMAP</div></div></div>
+    <div style="margin-top:12px">${barra(tot ? fei / tot : 0, 'big')}</div>
+    <div class="box prox"><h3>Próximo item</h3>${R.proximo ? `<b>${md(R.proximo.txt)}</b> <span class="sub">· ${esc(R.proximo.fase)}${R.proximo.tempo ? ' · ~' + esc(R.proximo.tempo) : ''}</span>` : 'Nenhum item aberto.'}
+      <div class="acoes"><button class="btn pri" onclick="devDialogo('claude')">▶ Desenvolver com Claude</button><button class="btn" onclick="devDialogo('codex')">▶ Desenvolver com Codex</button>
+      <button class="btn" onclick="post({acao:'ci'})" ${S.ci_rodando ? 'disabled' : ''}>Rodar esteira (testes)</button></div>
+      <div class="chk" style="margin-top:10px">Esteira: ${ci} ${S.pendentes ? `<span>${S.pendentes} arquivo(s) mudado(s) sem commit</span>` : '<span class="ok">tudo no git</span>'}</div></div>
+    <div class="cols">
+      <div class="box"><h3>ROADMAP</h3>${R.fases.map(f => `<div class="fase"><div class="ft"><b>${esc(f.titulo)}</b><span class="sub">${f.feitos} de ${f.total}</span></div>${barra(f.total ? f.feitos / f.total : 0)}
+        <div style="margin-top:6px">${f.itens.map(i => `<div class="it ${i.feito ? 'ok' : (R.proximo && i.txt === R.proximo.txt ? 'prox' : '')}"><span>${i.feito ? '✓' : (R.proximo && i.txt === R.proximo.txt ? '▶' : '○')}</span><span>${md(i.txt)}</span><span class="tm">${esc(i.tempo)}</span></div>`).join('')}</div></div>`).join('')}</div>
+      <div>
+        <div class="box lst"><h3>Últimos commits</h3>${(S.commits || []).map(c => `<div><code>${esc(c.h)}</code> ${esc(c.msg)} <span class="sub">· ${esc(c.quando)}</span></div>`).join('') || '<div class="vazio">Nenhum.</div>'}</div>
+        <div class="box lst"><h3>Documentos</h3>${(S.docs || []).map(d => `<div><button class="btn sm" onclick='post({acao:"abrir_doc", p: ${J(d)}})'>Abrir</button> ${esc(d)}</div>`).join('')}</div>
+        <div class="box lst"><h3>Regras aprendidas (últimas)</h3>${(ST.aprendizados || []).slice().reverse().map(l => `<div>${md(l)}</div>`).join('')}</div>
+      </div>
+    </div>`;
+}
+function desenha() {
+  document.body.classList.toggle('sw', ABA === 'sw');
+  document.getElementById('ab_ep').classList.toggle('on', ABA !== 'sw');
+  document.getElementById('ab_sw').classList.toggle('on', ABA === 'sw');
+  const y = document.getElementById('det').scrollTop;
+  lista(ST.lista, ST.sel);
+  if (ABA === 'sw') software(); else detalhe(ST.det);
+  document.getElementById('det').scrollTop = y;
+}
 async function carrega() {
   if (Date.now() < PAUSA || document.querySelector('.menu')) return;
   try {
     const r = await fetch('/status?ep=' + encodeURIComponent(SEL)); const s = await r.json();
     if (s.erro) throw new Error(s.erro);
     ST = s; SEL = s.sel;
-    const y = document.getElementById('det').scrollTop;
-    lista(s.lista, s.sel); detalhe(s.det);
-    document.getElementById('det').scrollTop = y;
+    desenha();
     const ag = s.lista.filter(e => e.aguarda).length, rod = s.lista.reduce((a, e) => a + (e.trab || []).length, 0);
     document.getElementById('resumo').textContent = `${s.lista.length} episódios · ${ag} aguardando você · ${rod} rodando`;
     document.getElementById('apps').innerHTML = Object.entries(s.apps || {}).map(([k, v]) => `<span><i class="dot ${v ? 'on' : ''}"></i>${esc(k)}</span>`).join('');

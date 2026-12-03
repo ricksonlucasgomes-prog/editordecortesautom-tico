@@ -97,7 +97,7 @@ foreach ($a in 'Claude', 'Codex') {
 }
 # ---------- Painel de Cortes (http://localhost:8766): passa a mostrar este episodio; abre se ainda nao estiver rodando ----------
 try {
-  [IO.File]::WriteAllText("$KIT\painel\episodio_atual.txt", $ep, (New-Object Text.UTF8Encoding($false)))
+  if (-not $env:KIT_TESTE) { [IO.File]::WriteAllText("$KIT\painel\episodio_atual.txt", $ep, (New-Object Text.UTF8Encoding($false))) }
   $tcp = New-Object Net.Sockets.TcpClient; $no_ar = $false
   try { $tcp.Connect('127.0.0.1', 8766); $no_ar = $true } catch {} finally { $tcp.Close() }
   if (-not $no_ar -and -not $SoPreparar -and -not $Direto -and (Test-Path -LiteralPath "$KIT\Painel de Cortes.exe")) {

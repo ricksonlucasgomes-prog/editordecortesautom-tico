@@ -1,0 +1,148 @@
+import os, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from base import Episodio, painel
+
+P = painel()
+
+
+class LerEstado(unittest.TestCase):
+    def setUp(self):
+        self.e = Episodio()
+
+    def tearDown(self):
+        self.e.apaga()
+
+    def test_resumo_le_cortes_proximo_passo_e_aguardando(self):
+        r = P['resumo'](self.e.ep, True)
+        self.assertEqual(r['n'], 2)
+        self.assertTrue(r['aguarda'])
+        self.assertIn('2 - cortes montados', r['etapa'])
+        ig1, ig2 = r['cortes']
+        self.assertEqual(ig1['ig'], 'IG01')
+        self.assertTrue(ig1['montado'])
+        self.assertFalse(ig1['aprovado'])
+        self.assertEqual(ig1['proxima'], 'Aprovado')
+        self.assertTrue(ig2['aprovado'])
+        self.assertTrue(ig2['etapas'][7], 'comp pronta conta como Comp no After')
+
+    def test_reprovado_aparece_como_reprovado(self):
+        self.e.escreve('work/ESTADO.md', self.e.le('work/ESTADO.md').replace('montado, aguardando aprovacao', 'REPROVADO: fraco'))
+        c = P['resumo'](self.e.ep, True)['cortes'][0]
+        self.assertTrue(c['reprovado'])
+        self.assertEqual(c['proxima'], 'Reprovado')
+
+    def test_arquivos_avancam_etapas(self):
+        self.e.escreve('Rastreados/IG01 rastreado - X.mp4', '')
+        self.e.escreve('work/motion/IG01_words.json', '[]')
+        c = P['resumo'](self.e.ep, True)['cortes'][0]
+        self.assertTrue(c['etapas'][3] and c['etapas'][4])
+        self.assertTrue(c['etapas'][2], 'etapa anterior a uma feita conta como feita')
+
+
+class Decisoes(unittest.TestCase):
+    def setUp(self):
+        self.e = Episodio()
+
+    def tearDown(self):
+        self.e.apaga()
+
+    def test_aprovar_escreve_no_estado_diario_e_recado(self):
+        P['decidir'](self.e.ep, 'IG01', 'aprovado', '')
+        est = self.e.le('work/ESTADO.md')
+        self.assertRegex(est, r'\| IG01 \| Primeiro corte \| 1:00-2:00 \| 48,0 s \| APROVADO \(\d{4}-\d\d-\d\d\) \| - \|')
+        self.assertIn('IG02 | Segundo "corte" (teste)', est, 'outras linhas ficam iguais')
+        self.assertIn('IG01 APROVADO', self.e.le('work/DIARIO.md'))
+        self.assertIn('- [ ]', self.e.le('work/RECADOS.md'))
+        self.assertTrue(P['resumo'](self.e.ep, True)['cortes'][0]['aprovado'])
+
+    def test_reprovar_guarda_motivo_sem_quebrar_tabela(self):
+        P['decidir'](self.e.ep, 'IG01', 'reprovado', 'começo fraco | sem gancho')
+        linha = [l for l in self.e.le('work/ESTADO.md').splitlines() if l.startswith('| IG01')][0]
+        self.assertEqual(linha.count('|'), 10)
+        self.assertIn('REPROVADO', linha)
+        self.assertIn('começo fraco / sem gancho', linha)
+
+    def test_corte_inexistente_da_erro_claro(self):
+        with self.assertRaises(ValueError):
+            P['decidir'](self.e.ep, 'IG09', 'aprovado', '')
+
+    def test_recados_lista_abertos_e_cumpridos(self):
+        P['recado_add'](self.e.ep, 'primeiro')
+        with open(os.path.join(self.e.work, 'RECADOS.md'), 'a', encoding='utf-8') as f:
+            f.write('- [x] 2026-12-01 — feito\n')
+        r = P['recados'](self.e.ep)
+        self.assertEqual(len(r), 2)
+        self.assertTrue(r[0].startswith('[ ]') and r[1].startswith('[x]'))
+
+
+class Ferramentas(unittest.TestCase):
+    def setUp(self):
+        self.e = Episodio()
+
+    def tearDown(self):
+        self.e.apaga()
+
+    def cmd(self, chave, ig='IG01', args=None):
+        return P['comando'](self.e.ep, chave, ig, args or {})
+
+    def test_conferir_usa_todos_os_cortes(self):
+        self.assertEqual(self.cmd('conferir')[-1], 'IG01,IG02')
+
+    def test_bloqueia_quando_falta_passo_anterior(self):
+        for chave, msg in (('rastrear', 'corte aprovado'), ('transcrever', 'rastrear'), ('gen', 'roteiro'),
+                           ('qa', 'comp'), ('xml_reframe', 'XML'), ('mascaras', 'behind')):
+            with self.subTest(chave=chave):
+                with self.assertRaisesRegex(ValueError, msg):
+                    self.cmd(chave)
+
+    def test_sem_ep_json_bloqueia_tudo(self):
+        os.remove(os.path.join(self.e.work, 'ep.json'))
+        with self.assertRaisesRegex(ValueError, 'ep.json'):
+            self.cmd('conferir')
+
+    def test_mascaras_usa_trechos_do_behind_com_2_casas(self):
+        self.e.escreve('work/motion/IG01_cfg.json', '{"behind": [[8.95, 10.5], [22.6, 24.9]]}')
+        self.assertEqual(self.cmd('mascaras')[-2:], ['8.95:10.50', '22.60:24.90'])
+
+    def test_rastrear_tira_acentos_e_aspas_do_titulo(self):
+        self.e.escreve('work/reframe_IG01.json', '[]')
+        c = self.cmd('rastrear', args={'titulo': 'IA vai acabar com profissões ("o morro desce")'})
+        self.assertEqual(c[-1], 'IA vai acabar com profissoes')
+
+    def test_ouvir_valida_trecho(self):
+        self.assertEqual(self.cmd('ouvir', '', {'trecho': '12.5:20'})[-1], '12.5:20')
+        with self.assertRaises(ValueError):
+            self.cmd('ouvir', '', {'trecho': 'abc'})
+
+    def test_corte_invalido(self):
+        with self.assertRaisesRegex(ValueError, 'corte'):
+            self.cmd('rastrear', 'XX')
+
+
+class Progresso(unittest.TestCase):
+    def test_le_porcentagem_e_x_de_y(self):
+        f = P['progresso_log']
+        self.assertAlmostEqual(f('a\nfolha 2 de 5 (40%) -> x.jpg\n')[0], 0.4)
+        self.assertAlmostEqual(f('quadro 30/120\n')[0], 0.25)
+        self.assertIsNone(f('rodando sem numero\n')[0])
+
+    def test_tabela_ignora_linha_separadora(self):
+        cab, rows = P['tabela']('| A | B |\n|---|---|\n| 1 | 2 |\n')
+        self.assertEqual(cab, ['A', 'B'])
+        self.assertEqual(rows, [['1', '2']])
+
+
+class Roadmap(unittest.TestCase):
+    def test_le_fases_e_itens(self):
+        txt = '# R\n## Fase 0 — Base · meta x\n- [x] Um (~1 h)\n- [ ] Dois (~30 min)\n## Fase 1 — Ponte\n- [ ] Tres\n'
+        r = P['roadmap'](txt)
+        self.assertEqual(len(r['fases']), 2)
+        f0 = r['fases'][0]
+        self.assertEqual(f0['titulo'], 'Fase 0 — Base')
+        self.assertEqual((f0['feitos'], f0['total']), (1, 2))
+        self.assertEqual(f0['itens'][1], {'txt': 'Dois', 'feito': False, 'tempo': '30 min'})
+        self.assertEqual(r['proximo'], {'fase': 'Fase 0 — Base', 'txt': 'Dois', 'tempo': '30 min'})
+
+
+if __name__ == '__main__':
+    unittest.main()

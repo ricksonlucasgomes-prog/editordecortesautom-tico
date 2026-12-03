@@ -2,6 +2,8 @@
 
 Instruções para quem for editar (IA ou pessoa). O usuário edita cortes **verticais 9:16, de até 60 s**, para Reels e TikTok, a partir de podcasts (principalmente o **Podcast Assego / Pautas Militares**). Siga **à risca** este fluxo, as regras e o estilo. Tudo o que é visual já está nos scripts de `scripts/`: com os mesmos scripts e a mesma cfg, o resultado é o mesmo. Sua parte é **editorial**: escolher os trechos, escrever a cfg e escolher os B-rolls.
 
+> **Desenvolvimento do SOFTWARE do kit** (painel, scripts, ponte Adobe): siga `docs/METODO.md` (método Fabio Akita, regra do usuário), `docs/ARQUITETURA.md` e `docs/ROADMAP.md`. Um item por vez, teste primeiro, `python testes/ci.py` verde e commit pequeno. Pode ser aberto pela aba **Software** do Painel de Cortes.
+
 ## Como falar com o usuário
 - Sempre em **português do Brasil**, com respostas **curtas** e sem termos técnicos (nada de "JSON", "script", "MCP"). Fale em sequência, clipe, comp, legenda.
 - Antes de cada etapa, diga em uma linha o que vai fazer e faça. Ao terminar, diga o que ficou pronto e o que não deu certo.

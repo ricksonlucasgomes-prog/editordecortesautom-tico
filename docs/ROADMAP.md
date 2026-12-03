@@ -1,0 +1,42 @@
+# ROADMAP do Kit Cortes
+Prioridade = o que mais corta tempo de entrega ou sobe a qualidade dos cortes. O usuário decide a ordem; a IA faz um item por vez (ver `docs/METODO.md`).
+O Painel (aba Software) lê este arquivo: fases são títulos `## Fase`, itens são linhas `- [ ]` / `- [x]`, e o tempo estimado vai entre `(~ )`.
+
+## Fase 0 — Fundação (método Akita) · meta 2026-12-03
+- [x] Painel de progresso de todos os episódios (.exe) (~2 h)
+- [x] Painel vira central: abrir Claude/Codex, aprovar/reprovar, recados, regras, etapas com um clique (~3 h)
+- [x] Versionar o kit no git e tirar as cópias .bak (~15 min)
+- [x] Documentos: METODO, ARQUITETURA (mapa mental), ROADMAP, decisões (~40 min)
+- [x] Testes automáticos + esteira `testes/ci.py` + pre-commit (~1 h)
+- [x] Aba Software no painel: ROADMAP com barras + botão "Desenvolver o próximo item" (~1 h)
+
+## Fase 1 — Ponte Adobe própria (sem Edit Link/Higgsfield) · meta 2026-12-05
+- [ ] Experimento: biblioteca `pr_lib.jsx` testada no Premiere aberto (somente leitura: versão, sequências, clipes, enquadramento) (~1 h)
+- [ ] Extensão CEP "Ponte Kit" (servidor local + token) para Premiere, instalada por usuário (~2 h)
+- [ ] Cliente `scripts/ponte.py` + luz "Ponte" no painel + teste de vida (~1 h)
+- [ ] Montar cortes no Premiere pela Ponte (importar, sequência 1080x1920, trechos em quadros exatos) e trocar o `el_montar.py` (~3 h)
+- [ ] Enquadrar pela Ponte (escala/posição por clipe, conversão de escala do ESTADO) e trocar o `el_tf.py` (~1 h)
+- [ ] Exportar XML do corte aprovado e quadros PNG para conferência pela Ponte (~1 h)
+- [ ] Ponte no After (resposta direta no lugar de `AfterFX -r` + esperar log) (~2 h)
+- [ ] Manual sem Edit Link/Higgsfield (ficam só de reserva) (~30 min)
+
+## Fase 2 — Montagem e aprovação no painel · meta 2026-12-10
+- [ ] Lista de cortes proposta no painel: ver trecho, texto, duração; aprovar/editar/trocar por reserva (~3 h)
+- [ ] Botão "Montar no Premiere os cortes aprovados" (refina → conferir → plan_pr → Ponte) (~2 h)
+- [ ] Botão "Levar ao After" por corte, encadeando XML → reframe → rastrear → transcrever (~2 h)
+- [ ] Ouvir/ver o trecho de uma emenda direto no painel (player com o áudio do trecho) (~2 h)
+
+## Fase 3 — Qualidade automática · meta 2026-12-17
+- [ ] Bordas automáticas confiáveis (volume + transcrição) com relatório "emendas suspeitas" (~3 h)
+- [ ] QA automático nas folhas: letras atrás do rosto, texto cortado na borda, B-roll de baixa resolução, tela parada > 3 s (~4 h)
+- [ ] Nota do gancho (primeiros 3 s) e sugestões de corte morto (~2 h)
+
+## Fase 4 — Entrega e negócio · meta 2026-12-24
+- [ ] Fila de render preparada (o usuário só aperta) + pasta de entrega por cliente (~2 h)
+- [ ] Legenda do post, capa e hashtags num clique (~2 h)
+- [ ] Clientes e projetos: preço por corte, prazo, status de entrega e pagamento (~3 h)
+- [ ] Tempo gasto por etapa e por corte (dos registros de tarefas e do DIÁRIO) → custo e lucro por trabalho (~2 h)
+
+## Fase 5 — Memória e aprendizado · contínuo
+- [ ] Busca em todos os DIÁRIOS, Aprendizados e decisões (índice local) (~2 h)
+- [ ] Desempenho dos cortes postados (views/retenção informados pelo usuário) ligado ao estilo usado, para aprender o que funciona (~3 h)
