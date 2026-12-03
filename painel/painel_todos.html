@@ -131,6 +131,21 @@ td.ac .btn{margin-left:4px}
 .toast.err{border-color:var(--bad);color:#ffd0d0}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
 .zoom img{max-width:94vw;max-height:94vh}
+.modal .cx.player{width:min(1100px,96vw);padding:16px 18px}
+.player .ph{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.player .ph h3{margin:0}
+.player .pv{position:relative;background:#000;border-radius:10px;overflow:hidden}
+.player video{width:100%;max-height:56vh;display:block;background:#000}
+.player .pfim{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-size:20px;font-weight:700;color:var(--acc2)}
+.player .pbar{height:10px;background:var(--line);border-radius:6px;margin:10px 0;cursor:pointer;overflow:hidden}
+.player .pbar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.player .pctl,.player .pdec{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.player .pdec{margin:10px 0 6px}
+.player .ptr{max-height:22vh;overflow:auto;border-top:1px solid var(--line);margin-top:6px}
+.player .tr{padding:7px 4px;border-bottom:1px solid var(--line);color:var(--sub);font-size:13px;cursor:pointer}
+.player .tr b{color:var(--dim);font-weight:600;margin-right:6px}
+.player .tr.on{color:var(--txt);background:var(--card2)}
+.player .tr.on b{color:var(--acc2)}
 .erro{color:var(--bad);padding:30px}
 .abas{display:flex;gap:4px;margin-left:10px}
 .abas button{background:none;border:1px solid transparent;color:var(--sub);padding:5px 12px;border-radius:8px;cursor:pointer;font-size:13px}
@@ -299,6 +314,75 @@ function menuCorte(ev, ig) {
     ${b('qa', a.build && after, !after ? 'abra o After' : 'falta montar a comp')}
     ${c.folhas.length ? `<h4>Ver</h4><button onclick='folhas(${J(ig)})'>Folhas de conferência (${c.folhas.length})</button>` : ''}`);
 }
+/* ----- player da lista: toca o corte direto do video do episodio, pulando de trecho em trecho ----- */
+function decidirLista(ig, decisao, depois) {
+  if (decisao === 'aprovado')
+    return post({acao: 'decidir', ep: SEL, corte: ig, decisao, lista: true}).then(r => { if (r && depois) depois(); });
+  dialogo('Tirar ' + ig + ' da lista', 'Diga o motivo ou o que trocar (ex.: "trocar pela reserva R2", "começar em ...").', [{id: 'nota', label: 'Motivo', tipo: 'area'}], 'Tirar',
+    v => post({acao: 'decidir', ep: SEL, corte: ig, decisao, nota: v.nota, lista: true}).then(r => { if (r && depois) depois(); }), true);
+}
+function assistir(ig) {
+  const P = ST.det.proposta, ep = SEL;
+  let ci = P.cortes.findIndex(c => c.ig === ig), k = 0, vivo = true;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="cx player"><div class="ph"><h3 id="p_tit"></h3><span class="sub" id="p_sub"></span><button class="btn sm" data-x style="margin-left:auto">Fechar ✕</button></div>
+    <div class="pv"><video id="p_v" preload="auto" src="/video?ep=${encodeURIComponent(ep)}"></video><div class="pfim" id="p_fim">fim do corte</div></div>
+    <div class="pbar" id="p_bar"><b id="p_prog"></b></div>
+    <div class="pctl"><button class="btn" id="p_ant">◀ Corte anterior</button><button class="btn pri" id="p_play">⏸ Pausar</button><button class="btn" id="p_rei">↺ Do começo</button>
+      <span class="sub" id="p_tempo"></span><button class="btn" id="p_prox" style="margin-left:auto">Próximo corte ▶</button></div>
+    <div class="pdec" id="p_dec"></div>
+    <div class="ptr" id="p_tr"></div></div>`;
+  document.body.appendChild(m);
+  const v = m.querySelector('#p_v'), $ = s => m.querySelector(s);
+  const corte = () => P.cortes[ci];
+  const antes = i => corte().trechos.slice(0, i).reduce((a, t) => a + t.b - t.a, 0);
+  function vai(i) { k = i; v.currentTime = corte().trechos[k].a; $('#p_fim').style.display = 'none'; v.play(); }
+  function desenha() {
+    const c = corte(), st = (ST.det.cortes || []).find(x => x.ig === c.ig) || {};
+    $('#p_tit').textContent = c.ig + ' — ' + c.titulo;
+    $('#p_sub').textContent = c.dur + ' s · ' + c.trechos.length + ' trecho(s) · ' + (ci + 1) + ' de ' + P.cortes.length + (P.arquivo === 'cortes_bruto.json' ? ' · bordas aproximadas' : '');
+    $('#p_dec').innerHTML = st.reprovado ? '<span class="bd bad">fora da lista</span>' : st.lista_ok ? '<span class="bd ok">lista aprovada</span>'
+      : `<button class="btn ok" id="p_ok">✓ Aprovar e ir para o próximo</button><button class="btn bad" id="p_fora">Tirar / trocar…</button>`;
+    $('#p_dec').innerHTML += `<button class="btn" id="p_rec">Recado sobre este corte…</button>`;
+    $('#p_tr').innerHTML = c.trechos.map((t, i) => `<div class="tr ${i === k ? 'on' : ''}" data-i="${i}"><b>${tempo2(t.a)}–${tempo2(t.b)}</b> ${esc(t.txt || '…')}</div>`).join('');
+    m.querySelectorAll('.tr').forEach(el => el.onclick = () => vai(+el.dataset.i));
+    const ok = $('#p_ok'); if (ok) ok.onclick = () => decidirLista(c.ig, 'aprovado', () => setTimeout(() => { troca(1); }, 500));
+    const fo = $('#p_fora'); if (fo) fo.onclick = () => { v.pause(); decidirLista(c.ig, 'reprovado', () => setTimeout(desenha, 600)); };
+    $('#p_rec').onclick = () => { v.pause(); dialogo('Recado sobre o ' + c.ig, 'Ex.: "começar na frase X", "tirar a parte do Y". A IA lê antes de acertar as bordas.', [{id: 't', label: 'Recado', tipo: 'area'}], 'Guardar', x => post({acao: 'recado', ep, texto: c.ig + ': ' + x.t})); };
+  }
+  function troca(dir) { const n = ci + dir; if (n < 0 || n >= P.cortes.length) return; ci = n; desenha(); vai(0); }
+  function laco() {
+    if (!vivo) return;
+    const c = corte(), tr = c.trechos[k], t = v.currentTime;
+    if (!v.paused && t >= tr.b - 0.03) {
+      if (k + 1 < c.trechos.length) { k++; v.currentTime = c.trechos[k].a; m.querySelectorAll('.tr').forEach((el, i) => el.classList.toggle('on', i === k)); }
+      else { v.pause(); $('#p_fim').style.display = 'flex'; }
+    }
+    const pos = Math.max(0, Math.min(c.dur, antes(k) + (v.currentTime - c.trechos[k].a)));
+    $('#p_prog').style.width = (100 * pos / c.dur) + '%';
+    $('#p_tempo').textContent = tempo2(pos) + ' / ' + tempo2(c.dur);
+    $('#p_play').textContent = v.paused ? '▶ Tocar' : '⏸ Pausar';
+    requestAnimationFrame(laco);
+  }
+  $('#p_bar').onclick = e => {   // clique na barra: pula para aquele ponto do corte (soma dos trechos)
+    const c = corte(), r = e.currentTarget.getBoundingClientRect(); let alvo = (e.clientX - r.left) / r.width * c.dur;
+    for (let i = 0; i < c.trechos.length; i++) { const d = c.trechos[i].b - c.trechos[i].a; if (alvo <= d || i === c.trechos.length - 1) { k = i; v.currentTime = c.trechos[i].a + Math.min(alvo, d); break; } alvo -= d; }
+    $('#p_fim').style.display = 'none';
+  };
+  $('#p_play').onclick = () => { if ($('#p_fim').style.display === 'flex') return vai(0); v.paused ? v.play() : v.pause(); };
+  $('#p_rei').onclick = () => vai(0);
+  $('#p_ant').onclick = () => troca(-1);
+  $('#p_prox').onclick = () => troca(1);
+  const tecla = e => { if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); $('#p_play').click(); } if (e.code === 'ArrowRight') troca(1); if (e.code === 'ArrowLeft') troca(-1); if (e.code === 'Escape') fecha(); };
+  document.addEventListener('keydown', tecla);
+  function fecha() { vivo = false; v.pause(); v.removeAttribute('src'); v.load(); m.remove(); document.removeEventListener('keydown', tecla); }
+  $('[data-x]').onclick = fecha;
+  v.addEventListener('loadedmetadata', () => vai(0), {once: true});
+  desenha(); requestAnimationFrame(laco);
+}
+const tempo2 = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
+
 function folhas(ig) {
   const c = ST.det.cortes.find(x => x.ig === ig); PAUSA = Date.now() + 3600e3;
   const m = document.createElement('div'); m.className = 'modal';
@@ -340,9 +424,14 @@ function detalhe(d) {
     const now = c.etapas.findIndex(v => !v);
     const trk = c.etapas.map((v, i) => `${i ? `<em class="${v && c.etapas[i - 1] ? 'ok' : ''}"></em>` : ''}<span class="${v ? 'ok' : (i === now ? 'now' : '')}" title="${esc(N[i])}${v ? ' ✓' : ''}">${i + 1}</span>`).join('');
     const tip = Object.entries(c.txt).filter(([k, v]) => v && v !== '-').map(([k, v]) => k + ': ' + v).join('\n');
-    const prox = c.reprovado ? '<span class="nxt rep">Reprovado</span>' : c.proxima === 'Pronto' ? '<span class="nxt done">Pronto ✓</span>' : `<span class="nxt">Próxima: ${esc(c.proxima)}</span>`;
-    const decide = c.montado && !c.aprovado && !c.reprovado
-      ? `<button class="btn sm ok" onclick='decidir(${J(c.ig)}, "aprovado")'>Aprovar</button><button class="btn sm bad" onclick='decidir(${J(c.ig)}, "reprovado")'>Reprovar</button>` : '';
+    const prox = c.reprovado ? `<span class="nxt rep">${c.na_lista ? 'Fora da lista' : 'Reprovado'}</span>` : c.proxima === 'Pronto' ? '<span class="nxt done">Pronto ✓</span>'
+      : c.na_lista ? `<span class="nxt">${c.lista_ok ? 'Lista aprovada ✓ · falta montar' : 'Proposto · assista e aprove'}</span>` : `<span class="nxt">Próxima: ${esc(c.proxima)}</span>`;
+    const temPlayer = d.tem_video && d.proposta && d.proposta.cortes.some(p => p.ig === c.ig);
+    const decide = (temPlayer ? `<button class="btn sm pri" onclick='assistir(${J(c.ig)})'>▶ Assistir</button>` : '')
+      + (c.montado && !c.aprovado && !c.reprovado
+      ? `<button class="btn sm ok" onclick='decidir(${J(c.ig)}, "aprovado")'>Aprovar</button><button class="btn sm bad" onclick='decidir(${J(c.ig)}, "reprovado")'>Reprovar</button>`
+      : c.na_lista && !c.lista_ok && !c.reprovado
+      ? `<button class="btn sm ok" onclick='decidirLista(${J(c.ig)}, "aprovado")'>Aprovar</button><button class="btn sm bad" onclick='decidirLista(${J(c.ig)}, "reprovado")'>Tirar</button>` : '');
     return `<tr class="${c.reprovado ? 'rep' : ''}" title="${esc(tip)}">
       <td class="ig">${esc(c.ig)}</td>
       <td class="tt"><div>${esc(c.titulo)}</div><small>${esc(c.dur)}</small></td>
@@ -447,6 +536,8 @@ async function carrega() {
     if (s.erro) throw new Error(s.erro);
     ST = s; SEL = s.sel;
     desenha();
+    const pa = /assistir=(IG\d+)/.exec(location.search);   // teste: ?assistir=IG01 abre o player
+    if (pa && !window.__abriu && s.det && s.det.proposta) { window.__abriu = true; assistir(pa[1]); }
     const ag = s.lista.filter(e => e.aguarda).length, rod = s.lista.reduce((a, e) => a + (e.trab || []).length, 0);
     document.getElementById('resumo').textContent = `${s.lista.length} episódios · ${ag} aguardando você · ${rod} rodando`;
     document.getElementById('apps').innerHTML = Object.entries(s.apps || {}).map(([k, v]) => {

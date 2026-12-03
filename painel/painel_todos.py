@@ -157,7 +157,8 @@ def etapas_corte(ep, cab, row, w):
     m = re.match(r'(IG\d+)', ig, re.I); ig = m.group(1).upper() if m else ig
     pr, af, br, qa, rd = (col(cab, row, p) for p in (r'premiere', r'after', r'b-?roll', r'^qa|confer', r'render'))
     mo = os.path.join(w, 'motion')
-    reprov = bool(re.search(r'reprov', pr + af, re.I))
+    reprov = bool(re.search(r'reprov|fora da lista', pr + af, re.I))
+    na_lista = bool(re.search(r'propost|lista aprovada|fora da lista', pr, re.I))   # fase da lista: ainda nao montado
     def tem(*pads):
         return any(glob.glob(os.path.join(ep, *p.split('/'))) for p in pads)
     build = sorted(glob.glob(os.path.join(mo, ig + '_build*.jsx')), key=os.path.getmtime)
@@ -173,8 +174,8 @@ def etapas_corte(ep, cab, row, w):
            'mascaras': tem('Recursos/Mascaras/' + ig + '/mask_*'), 'build': bool(build),
            'broll': tem('work/motion/' + ig + '_broll.json'), 'folhas': len(folhas)}
     s = [True,
-         feito(pr) or bool(re.search(r'montad|aprov', pr, re.I)),
-         bool(re.search(r'aprovad', pr, re.I)) and not reprov,
+         not na_lista and (feito(pr) or bool(re.search(r'montad|aprov', pr, re.I))),
+         not na_lista and bool(re.search(r'aprovad', pr, re.I)) and not reprov,
          arq['rastreado'], arq['words'], arq['mascaras'], arq['cfg'],
          arq['build'] or bool(re.search(r'comp', af, re.I)),
          arq['broll'] or bool(re.search(r'\bok\b|pronto|sem b-?roll|feito', br, re.I)),
@@ -188,6 +189,7 @@ def etapas_corte(ep, cab, row, w):
     titulo = col(cab, row, r't[ií]tulo|assunto') or (row[1] if len(row) > 1 else '')
     return {'ig': ig, 'titulo': titulo, 'dur': col(cab, row, r'dura'), 'etapas': s, 'feitas': feitas, 'prog': feitas / len(ETAPAS),
             'proxima': 'Reprovado' if reprov else prox, 'reprovado': reprov, 'aprovado': s[2], 'montado': s[1], 'arq': arq,
+            'na_lista': na_lista, 'lista_ok': bool(re.search(r'lista aprovada', pr, re.I)),
             'folhas': [os.path.relpath(f, ep).replace('\\', '/') for f in folhas],
             'txt': {'Premiere': pr, 'After': af, 'B-roll': br, 'QA': qa, 'Render': rd}}
 
@@ -464,8 +466,12 @@ def abrir_ia(ep, agente, tarefa, corte, recado, forcar=False):
     return {'msg': f'{agente.capitalize()} abrindo numa janela nova: {TAREFAS_IA[tarefa]}' + (f' ({corte})' if corte else '') + '.'}
 
 # ---------- decisoes, recados e aprendizados ----------
-def decidir(ep, ig, decisao, nota):
+def decidir(ep, ig, decisao, nota, lista=False):
+    """Grava a decisao do usuario na coluna Premiere do ESTADO. lista=True: aprovacao da LISTA (antes de montar)."""
     pe = os.path.join(ep, 'work', 'ESTADO.md'); est = ler(pe)
+    ok = decisao == 'aprovado'
+    sim, nao = ('LISTA APROVADA', 'FORA DA LISTA') if lista else ('APROVADO', 'REPROVADO')
+    dito = ('aprovado NA LISTA' if ok else 'FORA DA LISTA') if lista else ('APROVADO' if ok else 'REPROVADO')
     if not est:
         raise ValueError('Nao achei o ESTADO deste episodio.')
     linhas = est.splitlines(); cab = None; idx = None; feito_ = False
@@ -477,15 +483,70 @@ def decidir(ep, ig, decisao, nota):
         if cab and idx is not None and re.match(r'^\|\s*' + re.escape(ig) + r'\s*\|', l.strip()):
             cel = [c.strip() for c in l.strip().strip('|').split('|')]
             hoje = datetime.date.today().isoformat()
-            cel[idx] = f'APROVADO ({hoje})' if decisao == 'aprovado' else f'REPROVADO ({hoje})' + (f': {nota}' if nota else '')
+            cel[idx] = f'{sim} ({hoje})' if ok else f'{nao} ({hoje})' + (f': {nota}' if nota else '')
             linhas[i] = '| ' + ' | '.join(c.replace('|', '/') for c in cel) + ' |'; feito_ = True; break
     if not feito_:
         raise ValueError(f'Nao achei a linha do {ig} na tabela de cortes do ESTADO.')
     open(pe, 'w', encoding='utf-8').write('\n'.join(linhas) + '\n')
-    txt = f'{ig} {"APROVADO" if decisao == "aprovado" else "REPROVADO"} pelo usuario no painel' + (f': {nota}' if nota else '')
+    txt = f'{ig} {dito} pelo usuario no painel' + (f': {nota}' if nota else '')
     diario(ep, txt)
     recado_add(ep, txt + '. Atualize o PROXIMO PASSO do ESTADO de acordo.')
-    return f'{ig} {"aprovado" if decisao == "aprovado" else "reprovado"}. Anotei no ESTADO, no DIARIO e deixei recado para a IA.'
+    return f'{ig}: {dito.lower()}. Anotei no ESTADO, no DIARIO e deixei recado para a IA.'
+
+# ---------- player da lista de cortes (assistir antes de aprovar; toca o video do episodio aos pedacos) ----------
+PALAVRAS = {}
+
+def palavras_ep(ep):
+    p = os.path.join(ep, 'work', 'ep_words.json')
+    try:
+        mt = os.path.getmtime(p)
+    except OSError:
+        return []
+    if PALAVRAS.get(p, (0,))[0] != mt:
+        W = []
+        for l in open(p, encoding='utf-8', errors='ignore'):
+            m = re.match(r'\{"start":(\d+),"end":(\d+),"text":"(.*)"\}\s*$', l.strip())
+            if m and m.group(3).strip() and not m.group(3).startswith('['):
+                W.append((int(m.group(1)) / 1000, m.group(3).strip()))
+        PALAVRAS[p] = (mt, W)
+    return PALAVRAS[p][1]
+
+def proposta(ep):
+    """Cortes para assistir: o mais recente entre work/cortes.json (bordas refinadas) e work/cortes_bruto.json (proposta)."""
+    arqs = [os.path.join(ep, 'work', n) for n in ('cortes.json', 'cortes_bruto.json')]
+    arqs = sorted((p for p in arqs if os.path.exists(p)), key=os.path.getmtime)
+    if not arqs:
+        return None
+    p = arqs[-1]; nome = os.path.basename(p)
+    try:
+        lista = json.load(open(p, encoding='utf-8'))
+    except Exception:
+        return None
+    W = palavras_ep(ep); out = []
+    for c in lista:
+        tr = [{'a': float(a), 'b': float(b), 'txt': ' '.join(w for t, w in W if a - 0.05 <= t < b)} for a, b in c[2]]
+        out.append({'ig': c[0], 'titulo': c[1], 'trechos': tr, 'dur': round(sum(t['b'] - t['a'] for t in tr), 1)})
+    return {'arquivo': nome, 'cortes': out}
+
+def video_ep(ep):
+    try:
+        src = json.loads(ler(os.path.join(ep, 'work', 'ep.json')) or '{}').get('source', '')
+    except Exception:
+        src = ''
+    p = os.path.join(ep, src) if src else ''
+    return p if p and os.path.isfile(p) else None
+
+def faixa(cab, tam):
+    """Cabecalho Range ('bytes=a-b') -> (inicio, fim) dentro do arquivo; None se impossivel."""
+    if not cab:
+        return 0, tam - 1
+    m = re.match(r'bytes=(\d*)-(\d*)', cab.strip())
+    if not m or (not m.group(1) and not m.group(2)):
+        return 0, tam - 1
+    if not m.group(1):
+        return max(0, tam - int(m.group(2))), tam - 1
+    a = int(m.group(1)); b = min(int(m.group(2)) if m.group(2) else tam - 1, tam - 1)
+    return None if a >= tam or a > b else (a, b)
 
 def recado_add(ep, texto):
     p = os.path.join(ep, 'work', 'RECADOS.md')
@@ -606,7 +667,7 @@ def resumo(ep, detalhe=False):
         imgs = sorted(imgs, key=os.path.getmtime, reverse=True)[:6]
         r.update({'onde': onde, 'cortes': cortes, 'etapas_nomes': ETAPAS, 'hist': [t for t in tars if t['status'] != 'rodando'][:8],
                   'diario': [l for l in ler(os.path.join(w, 'DIARIO.md')).splitlines() if l.strip().startswith(('-', '|'))][-8:],
-                  'recados': recados(ep), 'checagem': checagem(ep),
+                  'recados': recados(ep), 'checagem': checagem(ep), 'proposta': proposta(ep), 'tem_video': bool(video_ep(ep)),
                   'imgs': [{'p': os.path.relpath(i, ep).replace('\\', '/'), 'm': os.path.getmtime(i)} for i in imgs]})
     else:
         r['mini'] = [c['prog'] for c in cortes]
@@ -721,7 +782,7 @@ def acao(d):
     if a == 'abrir_ia':
         return abrir_ia(ep, d.get('agente'), d.get('tarefa'), d.get('corte', ''), d.get('recado', ''), bool(d.get('forcar')))
     if a == 'decidir':
-        return {'msg': decidir(ep, d.get('corte', ''), d.get('decisao'), d.get('nota', '').strip())}
+        return {'msg': decidir(ep, d.get('corte', ''), d.get('decisao'), d.get('nota', '').strip(), bool(d.get('lista')))}
     if a == 'recado':
         if not d.get('texto', '').strip():
             raise ValueError('Escreva o recado.')
@@ -765,6 +826,12 @@ class H(http.server.BaseHTTPRequestHandler):
                 alvo = os.path.realpath(os.path.join(ep, rel))
                 if alvo.startswith(os.path.realpath(ep) + os.sep) and os.path.isfile(alvo) and alvo.lower().endswith(('.jpg', '.png')):
                     return self.envia(200, 'image/png' if alvo.lower().endswith('.png') else 'image/jpeg', open(alvo, 'rb').read(), cache=True)
+        if u.path == '/video':
+            ep = q.get('ep', [''])[0]
+            v = video_ep(ep) if ep in episodios() else None
+            if not v:
+                return self.envia(404, 'text/plain', b'sem video')
+            return self.video(v)
         if u.path == '/log':
             ep = q.get('ep', [''])[0]; tid = os.path.basename(q.get('id', [''])[0])
             if ep in episodios():
@@ -772,6 +839,27 @@ class H(http.server.BaseHTTPRequestHandler):
         if u.path == '/ping':
             return self.envia(200, 'text/plain', b'painel-cortes')
         self.envia(404, 'text/plain', b'nao achei')
+    def video(self, v):
+        tam = os.path.getsize(v); fx = faixa(self.headers.get('Range'), tam)
+        if fx is None:
+            self.send_response(416); self.send_header('Content-Range', 'bytes */%d' % tam); self.end_headers(); return
+        a, b = fx; parcial = bool(self.headers.get('Range'))
+        self.send_response(206 if parcial else 200)
+        self.send_header('Content-Type', 'video/mp4'); self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(b - a + 1))
+        if parcial:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (a, b, tam))
+        self.end_headers()
+        try:
+            with open(v, 'rb') as f:
+                f.seek(a); falta = b - a + 1
+                while falta > 0:
+                    bloco = f.read(min(1 << 20, falta))
+                    if not bloco:
+                        break
+                    self.wfile.write(bloco); falta -= len(bloco)
+        except (ConnectionError, OSError):
+            pass   # o navegador fecha a conexao quando pula para outro trecho: normal
     def do_POST(self):
         origem = self.headers.get('Origin', '')
         if self.headers.get('X-Token') != TOKEN or (origem and origem not in ('http://localhost:%d' % PORT, 'http://127.0.0.1:%d' % PORT)):

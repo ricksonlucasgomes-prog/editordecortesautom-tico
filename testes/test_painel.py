@@ -132,6 +132,69 @@ class Progresso(unittest.TestCase):
         self.assertEqual(rows, [['1', '2']])
 
 
+PROPOSTA = """| IG01 | Primeiro corte | 1:00-2:00 | 48,0 s | proposto (~53 s) | - | - | - | - |"""
+
+
+class ListaProposta(unittest.TestCase):
+    """Fase da lista: o usuario assiste no player do painel e aprova/tira cada corte antes da montagem."""
+    def setUp(self):
+        self.e = Episodio()
+        est = self.e.le('work/ESTADO.md').replace('| IG01 | Primeiro corte | 1:00-2:00 | 48,0 s | montado, aguardando aprovacao | - | - | - | - |', PROPOSTA)
+        self.e.escreve('work/ESTADO.md', est)
+        os.remove(os.path.join(self.e.work, 'cortes.json'))
+        self.e.escreve('work/cortes_bruto.json', '[["IG01", "Primeiro", [[1.0, 2.5], [10.0, 11.0]]], ["IG02", "Segundo", [[20.0, 21.0]]]]')
+        self.e.escreve('work/ep_words.json', '{"start":1100,"end":1400,"text":"Ola"}\n{"start":1500,"end":2000,"text":"pessoal."}\n'
+                                             '{"start":5000,"end":5500,"text":"fora"}\n{"start":10200,"end":10800,"text":"Fim."}\n')
+
+    def tearDown(self):
+        self.e.apaga()
+
+    def test_proposto_nao_conta_como_montado(self):
+        c = P['resumo'](self.e.ep, True)['cortes'][0]
+        self.assertFalse(c['montado'])
+        self.assertEqual(c['proxima'], 'Montado no Premiere')
+        self.assertTrue(c['na_lista'])
+
+    def test_proposta_traz_trechos_texto_e_duracao(self):
+        p = P['proposta'](self.e.ep)
+        self.assertEqual(p['arquivo'], 'cortes_bruto.json')
+        c = p['cortes'][0]
+        self.assertEqual((c['ig'], c['titulo'], c['dur']), ('IG01', 'Primeiro', 2.5))
+        self.assertEqual(c['trechos'], [{'a': 1.0, 'b': 2.5, 'txt': 'Ola pessoal.'}, {'a': 10.0, 'b': 11.0, 'txt': 'Fim.'}])
+
+    def test_vale_o_arquivo_mais_recente(self):
+        p = self.e.escreve('work/cortes.json', '[["IG01", "Refinado", [[1.1, 2.4]]]]')
+        os.utime(p, (os.path.getmtime(p) + 60,) * 2)
+        p = P['proposta'](self.e.ep)
+        self.assertEqual((p['arquivo'], p['cortes'][0]['titulo']), ('cortes.json', 'Refinado'))
+
+    def test_aprovar_da_lista_nao_marca_como_montado(self):
+        P['decidir'](self.e.ep, 'IG01', 'aprovado', '', lista=True)
+        self.assertIn('LISTA APROVADA', self.e.le('work/ESTADO.md'))
+        c = P['resumo'](self.e.ep, True)['cortes'][0]
+        self.assertFalse(c['montado'] or c['aprovado'] or c['reprovado'])
+        self.assertEqual(c['proxima'], 'Montado no Premiere')
+        self.assertIn('IG01 aprovado NA LISTA', self.e.le('work/DIARIO.md'))
+
+    def test_tirar_da_lista_guarda_motivo(self):
+        P['decidir'](self.e.ep, 'IG01', 'reprovado', 'trocar pela reserva R2', lista=True)
+        self.assertIn('FORA DA LISTA', self.e.le('work/ESTADO.md'))
+        self.assertTrue(P['resumo'](self.e.ep, True)['cortes'][0]['reprovado'])
+        self.assertIn('trocar pela reserva R2', self.e.le('work/RECADOS.md'))
+
+
+class FaixaDoVideo(unittest.TestCase):
+    """O player pula de trecho em trecho: o servidor entrega pedacos do video (cabecalho Range)."""
+    def test_faixas(self):
+        f = P['faixa']
+        self.assertEqual(f(None, 1000), (0, 999))
+        self.assertEqual(f('bytes=100-', 1000), (100, 999))
+        self.assertEqual(f('bytes=100-199', 1000), (100, 199))
+        self.assertEqual(f('bytes=-200', 1000), (800, 999))
+        self.assertEqual(f('bytes=900-5000', 1000), (900, 999))
+        self.assertIsNone(f('bytes=2000-', 1000))
+
+
 class TranscricaoDoEpisodio(unittest.TestCase):
     """A transcricao nao escreve %: o progresso vem da ultima palavra do ep_words.json / duracao do video."""
     def setUp(self):

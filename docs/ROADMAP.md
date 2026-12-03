@@ -21,10 +21,10 @@ O Painel (aba Software) lê este arquivo: fases são títulos `## Fase`, itens s
 - [ ] Manual sem Edit Link/Higgsfield (ficam só de reserva) (~30 min)
 
 ## Fase 2 — Montagem e aprovação no painel · meta 2026-12-10
-- [ ] Lista de cortes proposta no painel: ver trecho, texto, duração; aprovar/editar/trocar por reserva (~3 h)
+- [x] Lista de cortes proposta no painel: player que toca cada corte do vídeo do episódio (sem render), texto, duração; aprovar/tirar/recado (~1 h)
 - [ ] Botão "Montar no Premiere os cortes aprovados" (refina → conferir → plan_pr → Ponte) (~2 h)
 - [ ] Botão "Levar ao After" por corte, encadeando XML → reframe → rastrear → transcrever (~2 h)
-- [ ] Ouvir/ver o trecho de uma emenda direto no painel (player com o áudio do trecho) (~2 h)
+- [ ] Ouvir/ver uma emenda no player com ajuste fino da borda (arrastar início/fim) (~2 h)
 
 ## Fase 3 — Qualidade automática · meta 2026-12-17
 - [ ] Bordas automáticas confiáveis (volume + transcrição) com relatório "emendas suspeitas" (~3 h)
