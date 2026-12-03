@@ -1,5 +1,5 @@
 # 0001 — Ponte própria com a Adobe (sem Edit Link e sem Higgsfield)
-Data: 2026-12-03 · Situação: APROVADA pelo usuário (objetivo), implementação na Fase 1 do ROADMAP
+Data: 2026-12-03 · Situação: APROVADA; leitura VALIDADA no Premiere 2027 real (08:15). Escrita (montar e enquadrar) é o próximo item
 
 ## Contexto
 - **After Effects** já tem ponte própria: `scripts/run_jsx.sh` executa um .jsx no After aberto (`AfterFX.exe -r arquivo.jsx`) e espera o arquivo de log. Funciona, mas é lento (abre um processo por chamada e espera o log por arquivo) e não devolve resposta direta.
