@@ -392,6 +392,8 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 
 - 2026-12-03 — REGRA DO USUARIO: esquecer o desenvolvimento de software (Painel de Cortes, Ponte Kit, ROADMAP, docs/METODO). Voltar a trabalhar SO com os scripts do kit e os atalhos "CONTINUAR EDICAO", aprimorando os scripts aos poucos. Montar no Premiere pelo Higgsfield/Edit Link (deram resultado melhor). Os 8 cortes do #142 com trechos de minutos diferentes juntados foram REPROVADOS ("ficaram muito ruins"): siga SEMPRE o metodo Opus Clip (trecho corrido, comeca na frase-gancho) e mostre os cortes ja montados no Premiere, nunca lista ou player.
 
+- 2026-12-03 — "Preparar pasta de cortes" (clique direito / preparar_pasta.ps1) agora cria tambem os projetos VAZIOS do Premiere (<ep>.prproj) e do After (<aep do ep.json> ou <pasta>.aep) na raiz do episodio, copiados de D:\Kit Cortes\modelosazio.prproj e vazio.aep. Nunca sobrescreve projeto que ja existe. Ao escrever o ep.json, use em "aep" o nome do .aep que ja esta na pasta. O video do episodio NAO vem importado: importe no Premiere na montagem (Edit Link import_media). Para refazer o modelo do After: abra o After e rode um jsx com app.newProject() + app.project.save() (o AfterFX.exe -r com o After FECHADO nao roda o script).
+
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.
 - Arquivo em uso pelo After não pode ser sobrescrito. Por isso o `gen.py` cria uma pasta de efeitos nova a cada rodada.
