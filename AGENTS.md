@@ -406,6 +406,7 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
   (4) TIRAR VICIOS E PAUSAS: o plan_pr tira as pausas; tire tambem "ne, Luiz", "e...", frases repetidas e gaguejadas quando houver silencio real em volta (rms.py + ouvir.py).
   (5) NO AFTER: frase-titulo de 1 linha no comeco (o "auto headline" do Opus: da o contexto em 1 olhada) e legenda animada com a palavra-chave destacada (80% dos virais tem legenda animada).
   (6) REFAZER CORTES JA MONTADOS: nao apague as sequencias antigas (o painel bloqueia e o usuario quer comparar). Crie novas "IGxx v3 - <titulo>" com duplicate_sequence da BASE 9x16 (clearContents true), guarde o seqs.json antigo como seqs_v2.json e o pr_plan antigo como pr_plan_v2.json. A chamada repetida no comeco gera clipes repetidos na montagem: e de proposito.
+- 2026-12-03 — APROVADO PELO USUARIO: os 9 cortes v3 do #142 (metodo Opus Clip acima) foram aprovados: "E esse padrao que eu quero daqui pra frente." Use SEMPRE esse metodo. Unica correcao dele (IG01): tirou a chamada do comeco porque a frase forte ja era o FINAL do corte (e era dita rindo). Regra: se a frase mais forte e a ultima do corte, nao copie para o comeco; abra com a 1a frase forte do proprio trecho.
 
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.
