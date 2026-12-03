@@ -132,6 +132,33 @@ class Progresso(unittest.TestCase):
         self.assertEqual(rows, [['1', '2']])
 
 
+class TranscricaoDoEpisodio(unittest.TestCase):
+    """A transcricao nao escreve %: o progresso vem da ultima palavra do ep_words.json / duracao do video."""
+    def setUp(self):
+        self.e = Episodio()
+        P['DURS'][os.path.join(self.e.ep, 'video.mp4')] = 600.0
+
+    def tearDown(self):
+        self.e.apaga()
+
+    def test_progresso_pela_ultima_palavra(self):
+        self.e.escreve('work/ep_words.json', '[\n{"start":1000,"end":1200,"w":"a"},\n{"start":150000,"end":150400,"w":"b"},\n')
+        p, det = P['prog_transcricao'](self.e.ep)
+        self.assertAlmostEqual(p, 0.25)
+        self.assertEqual(det, '2 de 10 min')
+
+    def test_sem_palavras_ainda(self):
+        self.assertEqual(P['prog_transcricao'](self.e.ep), (None, 'preparando o audio'))
+
+    def test_tarefa_do_painel_usa_esse_progresso(self):
+        self.e.escreve('work/ep_words.json', '{"start":300000,"end":300400,"w":"b"}\n')
+        tars = [{'id': 'x', 'nome': 'Transcrever o episodio', 'status': 'rodando', 'prog': None, 'eta': None, 'ult': '$ python transcrever_ep.py'}]
+        t = P['trabalhos'](self.e.ep, tars)
+        self.assertEqual(len(t), 1, 'nao duplica a transcricao')
+        self.assertAlmostEqual(t[0]['prog'], 0.5)
+        self.assertEqual(t[0]['det'], '5 de 10 min')
+
+
 class Roadmap(unittest.TestCase):
     def test_le_fases_e_itens(self):
         txt = '# R\n## Fase 0 — Base · meta x\n- [x] Um (~1 h)\n- [ ] Dois (~30 min)\n## Fase 1 — Ponte\n- [ ] Tres\n'

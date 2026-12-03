@@ -281,22 +281,33 @@ def tarefas(ep, n=12):
         out.append(t)
     return out[:n]
 
+def prog_transcricao(ep):
+    """(progresso 0..1 ou None, texto): ultima palavra do work/ep_words.json sobre a duracao do video."""
+    w = os.path.join(ep, 'work'); wj = os.path.join(w, 'ep_words.json')
+    if not os.path.exists(wj):
+        return None, 'preparando o audio'
+    try:
+        txt = rabo(wj, 4000)
+        tt = int(re.findall(r'"start":\s*(\d+)', txt)[-1]) / 1000
+        epj = json.loads(ler(os.path.join(w, 'ep.json')) or '{}')
+        d = duracao(os.path.join(ep, epj.get('source', ''))) or 1
+        return min(1.0, tt / d), '%d de %d min' % (tt // 60, d // 60)
+    except Exception:
+        return None, 'rodando'
+
 def trabalhos(ep, tars):
     w = os.path.join(ep, 'work'); out = []; agora = time.time()
     for t in tars:
         if t['status'] == 'rodando':
-            out.append({'id': t['id'], 'nome': t['nome'], 'prog': t['prog'], 'eta': t['eta'], 'det': t['ult'], 'painel': True})
+            j = {'id': t['id'], 'nome': t['nome'], 'prog': t['prog'], 'eta': t['eta'], 'det': t['ult'], 'painel': True}
+            if t['nome'].startswith('Transcrever o epis') and t['prog'] is None:
+                j['prog'], j['det'] = prog_transcricao(ep)
+                j['eta'] = eta(ep + 'transc', j['prog']) if j['prog'] is not None else None
+            out.append(j)
     wj, lg = os.path.join(w, 'ep_words.json'), os.path.join(w, 'transcrever.log')
     if os.path.exists(wj) and agora - os.path.getmtime(wj) < 180 and not re.search(r'^ok ', ler(lg), re.M) and not any('Transcrever o epis' in t['nome'] for t in out):
-        try:
-            ultimo = [l for l in open(wj, encoding='utf-8', errors='ignore').read().splitlines() if l.strip()][-1]
-            tt = int(re.search(r'"start":(\d+)', ultimo).group(1)) / 1000
-            epj = json.loads(ler(os.path.join(w, 'ep.json')) or '{}')
-            d = duracao(os.path.join(ep, epj.get('source', ''))) or 1
-            p = min(1, tt / d)
-            out.append({'nome': 'Transcricao do episodio', 'prog': p, 'eta': eta(ep + 'transc', p), 'det': '%d de %d min' % (tt // 60, d // 60)})
-        except Exception:
-            out.append({'nome': 'Transcricao do episodio', 'prog': None, 'eta': None, 'det': 'rodando'})
+        p, det = prog_transcricao(ep)
+        out.append({'nome': 'Transcricao do episodio', 'prog': p, 'eta': eta(ep + 'transc', p) if p is not None else None, 'det': det})
     for tmp in glob.glob(os.path.join(ep, 'Recursos', 'Mascaras', '*', 'tmp_*')):
         fs = len(glob.glob(os.path.join(tmp, 'f*.png'))); ms = len(glob.glob(os.path.join(tmp, 'm*_m.png')))
         if fs and agora - os.path.getmtime(tmp) < 600:
