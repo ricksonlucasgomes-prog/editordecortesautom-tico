@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/ricks/AppData/Local/Programs/Python/Python312/python.exe\" \"D:/Kit Cortes/hooks/lembrete_estado.py\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

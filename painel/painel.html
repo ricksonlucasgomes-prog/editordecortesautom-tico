@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel da Edição</title>
+<style>
+  :root { --bg:#0d0f14; --card:#161a22; --line:#262c38; --txt:#e8e6e1; --mut:#8b93a3; --acc:#ff5a3c; --ok:#2ecc71; --warn:#f5b301; --info:#3da5ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; padding:16px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
+  h1 { font-size:18px; margin:0; font-weight:700; }
+  .sub { color:var(--mut); font-size:13px; }
+  .pill { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:99px; background:var(--card); border:1px solid var(--line); font-size:13px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#555; }
+  .dot.on { background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .vivo { margin-left:auto; color:var(--mut); font-size:12px; }
+  main { display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap:16px; padding:18px 22px 40px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); margin:0 0 8px; font-weight:700; }
+  .full { grid-column: 1 / -1; }
+  .md p { margin:4px 0; } .md ul { margin:4px 0; padding-left:20px; } .md code { background:#0b0d12; padding:1px 5px; border-radius:4px; font-size:13px; }
+  .aguarda { border-color:var(--warn); box-shadow:0 0 0 1px var(--warn) inset; }
+  .aguarda h2 { color:var(--warn); }
+  .badge { display:inline-block; background:var(--warn); color:#111; font-weight:800; font-size:12px; padding:2px 8px; border-radius:6px; margin-left:8px; letter-spacing:.04em; }
+  .job { margin:10px 0; }
+  .job .top { display:flex; justify-content:space-between; gap:10px; font-size:14px; }
+  .bar { height:10px; background:#0b0d12; border-radius:99px; overflow:hidden; margin-top:5px; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg, var(--acc), #ff9a3c); border-radius:99px; transition:width .6s; }
+  .bar.ind i { width:30%; animation: vai 1.4s infinite ease-in-out; }
+  @keyframes vai { 0% { margin-left:-30%; } 100% { margin-left:100%; } }
+  .vazio { color:var(--mut); font-style:italic; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; color:var(--mut); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.s-ok { color:var(--ok); } td.s-wait { color:var(--warn); } td.s-run { color:var(--info); } td.s-no { color:#555; }
+  td.corte { font-weight:800; color:var(--acc); white-space:nowrap; }
+  .imgs { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:10px; }
+  .imgs figure { margin:0; } .imgs img { width:100%; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; background:#000; }
+  .imgs figcaption { font-size:12px; color:var(--mut); margin-top:3px; word-break:break-all; }
+  .diario div { font-size:13px; color:var(--mut); padding:4px 0; border-bottom:1px dashed var(--line); }
+  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; z-index:9; cursor:zoom-out; }
+  #zoom img { max-width:96vw; max-height:94vh; }
+  .erro { padding:40px; text-align:center; color:var(--warn); font-size:17px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="nome">Painel da Edição</h1><div class="sub" id="atual"></div></div>
+  <span class="pill" id="apps"></span>
+  <span class="pill" id="ia"></span>
+  <span class="vivo" id="vivo">conectando…</span>
+</header>
+<div id="conteudo"></div>
+<div id="zoom" onclick="this.style.display='none'"><img id="zimg" alt=""></div>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function md(t) {
+  if (!t) return '<p class="vazio">—</p>';
+  let h = '', lista = false;
+  for (let l of t.split('\n')) {
+    let x = esc(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    const m = l.match(/^\s*(?:[-*]|\d+\.)\s+/);
+    if (m) { if (!lista) { h += '<ul>'; lista = true; } h += '<li>' + x.replace(/^\s*(?:[-*]|\d+\.)\s+/, '') + '</li>'; }
+    else { if (lista) { h += '</ul>'; lista = false; } if (l.trim()) h += '<p>' + x + '</p>'; }
+  }
+  return h + (lista ? '</ul>' : '');
+}
+function cls(v) {
+  const s = (v || '').toLowerCase();
+  if (!s.trim()) return 's-no';
+  if (/aguard|esper|pend|falta|reprov/.test(s)) return 's-wait';
+  if (/rodando|fazendo|andamento|gerando/.test(s)) return 's-run';
+  return 's-ok';
+}
+function tempo(s) { if (s == null) return ''; s = Math.round(s); return s < 60 ? 'menos de 1 min' : (s < 3600 ? '~' + Math.round(s/60) + ' min' : '~' + (s/3600).toFixed(1).replace('.', ',') + ' h'); }
+async function atualiza() {
+  let d;
+  try { d = await (await fetch('/status', {cache:'no-store'})).json(); }
+  catch (e) { document.getElementById('vivo').textContent = 'sem conexão com o painel'; return; }
+  document.getElementById('vivo').textContent = 'ao vivo · ' + new Date().toLocaleTimeString('pt-BR');
+  const C = document.getElementById('conteudo');
+  if (d.erro) { C.innerHTML = '<div class="erro">' + esc(d.erro) + '</div>'; return; }
+  document.getElementById('nome').textContent = d.nome;
+  document.getElementById('atual').textContent = 'ESTADO atualizado: ' + (d.atualizado || new Date(d.estado_mtime*1000).toLocaleString('pt-BR'));
+  document.getElementById('apps').innerHTML = Object.entries(d.apps).map(([k,v]) => '<span class="dot ' + (v?'on':'') + '"></span>' + esc(k)).join(' &nbsp; ');
+  document.getElementById('ia').innerHTML = d.ia ? '<span class="dot on"></span>Editando: ' + esc(d.ia.agente) + ' desde ' + esc(d.ia.inicio) : '<span class="dot"></span>Nenhuma IA aberta pelo atalho';
+  const trab = d.trab.length ? d.trab.map(j => '<div class="job"><div class="top"><span>' + esc(j.nome) + '</span><span class="sub">' + esc(j.det) +
+      (j.prog != null ? ' · ' + Math.round(j.prog*100) + '%' : '') + (j.eta != null ? ' · faltam ' + tempo(j.eta) : '') + '</span></div>' +
+      '<div class="bar ' + (j.prog == null ? 'ind' : '') + '"><i style="width:' + (j.prog == null ? 30 : Math.max(2, j.prog*100)) + '%"></i></div></div>').join('')
+    : '<p class="vazio">Nada rodando agora.</p>';
+  const tab = d.cab.length ? '<table><tr>' + d.cab.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
+      d.cortes.map(r => '<tr>' + r.map((c, i) => '<td class="' + (i == 0 ? 'corte' : (i == 1 ? '' : cls(c))) + '">' + esc(c || (i > 1 ? '·' : '')) + '</td>').join('') + '</tr>').join('') + '</table>'
+    : '<p class="vazio">Ainda não há cortes na tabela.</p>';
+  const imgs = d.imgs.length ? '<div class="imgs">' + d.imgs.map(i => '<figure><img loading="lazy" src="/arquivo?p=' + encodeURIComponent(i.p) + '&m=' + i.m +
+      '" onclick="zimg.src=this.src;zoom.style.display=\'flex\'"><figcaption>' + esc(i.p.split('/').pop()) + ' · ' + new Date(i.m*1000).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) + '</figcaption></figure>').join('') + '</div>'
+    : '<p class="vazio">Nenhuma folha de conferência ainda.</p>';
+  C.innerHTML = '<main>' +
+    '<section class="card ' + (d.aguarda ? 'aguarda' : '') + '"><h2>Próximo passo' + (d.aguarda ? '<span class="badge">AGUARDANDO VOCÊ</span>' : '') + '</h2><div class="md">' + md(d.prox) + '</div></section>' +
+    '<section class="card"><h2>Trabalhos rodando</h2>' + trab + '</section>' +
+    '<section class="card full"><h2>Cortes</h2>' + tab + '</section>' +
+    '<section class="card full"><h2>Últimas folhas de conferência</h2>' + imgs + '</section>' +
+    '<section class="card"><h2>' + esc(d.onde_titulo || 'Onde paramos') + '</h2><div class="md">' + md(d.onde) + '</div></section>' +
+    '<section class="card diario"><h2>Diário (últimas linhas)</h2>' + (d.diario.length ? d.diario.map(l => '<div>' + esc(l.replace(/^[-|#]\s*/, '')) + '</div>').join('') : '<p class="vazio">—</p>') + '</section>' +
+    '</main>';
+}
+atualiza(); setInterval(atualiza, 4000);
+</script>
+</body>
+</html>

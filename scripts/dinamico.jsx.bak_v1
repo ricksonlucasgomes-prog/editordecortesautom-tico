@@ -1,0 +1,121 @@
+// ===== EDIÇÃO DINÂMICA (referências Finch e Marcos Paulo; estudo em D:\Kit Cortes\referencias\ESTUDO_EDICAO_DINAMICA.md) =====
+// Entra pelo gen.py quando a cfg tem "dyn" (depois do editorial, antes do flash/áudio). Peças:
+//  grade  : cor de cinema (calor soft light + vinheta + grão)                       "grade": true | false, "warm": 14
+//  cam    : câmera viva (troca de enquadramento a cada 1-2 s + empurrão lento)     "cam": true | [[t, escala, dx], ...], "camY": 560, "push": 0.025
+//  imp    : legenda de impacto 2 linhas (branca + cor), palavra por palavra       "imp": [[t1, "LINHA 1", t2, "LINHA 2", tFim, y], ...]
+//  rings  : elipse/pílula desenhada em volta de um texto da tela ou de coordenadas "rings": [[t, "TEXTO" | [x,y,w,h], tFim, "ellipse"|"pill", "#cor"], ...]
+//  arrows : seta curva desenhada + rótulo                                          "arrows": [[t, x1,y1, x2,y2, curva, tFim, "RÓTULO"], ...]
+//  tl     : linha do tempo desenhando                                              "tl": [[t, y, ["1941","1944"], tFim, x0, x1], ...]
+//  trans  : transições                                                             "trans": [[t, "ink"|"circle"|"light", "#cor"], ...]
+try {
+var DY = D.dyn, ACC = DY.acc ? hex(DY.acc) : C.red, WH = hex("#F4F1EA"), BK = hex("#0B0B0B");
+function vecLayer(name) { var l = c.layers.addShape(); l.name = name; pr(l, "pos").setValue([0, 0]); pr(l, "anc").setValue([0, 0]);
+  var g = l.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group"); return { l: l, v: g.property("ADBE Vectors Group") }; }
+function strokeOf(v, col, w) { var st = v.addProperty("ADBE Vector Graphic - Stroke"); st.property("ADBE Vector Stroke Color").setValue(col); st.property("ADBE Vector Stroke Width").setValue(w);
+  try { st.property("ADBE Vector Stroke Line Cap").setValue(2); st.property("ADBE Vector Stroke Line Join").setValue(2); } catch (e) {} return st; }
+function trimIn(v, t, d, off) { var tp = v.addProperty("ADBE Vector Filter - Trim"); if (off) tp.property("ADBE Vector Trim Offset").setValue(off);
+  K(tp.property("ADBE Vector Trim End"), [[t, 0, 33, 10], [t + d, 100, 88, 33]]); return tp; }
+function shadowOf(l, op, dist, soft) { fx(l, "ADBE Drop Shadow", { "ADBE Drop Shadow-0002": op, "ADBE Drop Shadow-0004": dist, "ADBE Drop Shadow-0005": soft }); }
+// palavras entram uma a uma: escala 150 -> 100 e opacidade, a cada "gap" segundos
+function wordPop(l, t, gap) { var an = l.property("ADBE Text Properties").property("ADBE Text Animators").addProperty("ADBE Text Animator"); an.name = "palavra_entra";
+  var e = an.property("ADBE Text Selectors").addProperty("ADBE Text Expressible Selector"); try { e.property("ADBE Text Range Type2").setValue(3); } catch (er) {}
+  e.property("ADBE Text Expressible Amount").expression = 'var t=' + t + '+(textIndex-1)*' + (gap || 0.16) + ';linear(time,t,t+0.12,100,0);';
+  var ap = an.property("ADBE Text Animator Properties"); ap.addProperty("ADBE Text Opacity").setValue(0); ap.addProperty("ADBE Text Scale 3D").setValue([150, 150, 100]);
+  try { e.property("ADBE Text Range Shape").setValue(1); } catch (er) {} }
+// caixa de um texto da tela num instante (centro e tamanho em pixels da comp)
+function boxOf(l, t) { var r = l.sourceRectAtTime(t, false), p = pr(l, "pos").valueAtTime(t, false), s = pr(l, "scl").valueAtTime(t, false), a = pr(l, "anc").valueAtTime(t, false);
+  if (l.parent) { var pp = pr(l.parent, "pos").valueAtTime(t, false), pa = pr(l.parent, "anc").valueAtTime(t, false); p = [p[0] + pp[0] - pa[0], p[1] + pp[1] - pa[1]]; }
+  return { x: p[0] + (r.left + r.width / 2 - a[0]) * s[0] / 100, y: p[1] + (r.top + r.height / 2 - a[1]) * s[1] / 100, w: r.width * s[0] / 100, h: r.height * s[1] / 100 }; }
+function findText(str, t) { for (var i = 1; i <= c.numLayers; i++) { var l = c.layer(i); if (!(l instanceof TextLayer) || l.inPoint > t + 0.05 || l.outPoint <= t) continue;
+  try { var s = l.property("ADBE Text Properties").property("ADBE Text Document").value.text.replace(/[\r\n]+/g, " "); if (s == str) return l; } catch (er) {} } return null; }
+
+// ---------- cor de cinema ----------
+if (DY.grade !== false) {
+  var gw = c.layers.addSolid(hex("#FF8A3D"), "DYN calor", W, H, 1, DUR); gw.blendingMode = BlendingMode.SOFT_LIGHT; pr(gw, "op").setValue(DY.warm || 14); gw.moveBefore(v);
+  var gv = c.layers.addSolid(BK, "DYN vinheta e grao", W, H, 1, DUR); gv.adjustmentLayer = true; gv.moveBefore(gw);
+  fx(gv, "CC Vignette", { "CS Vignette-0001": DY.vig || 45 }); try { fx(gv, "ADBE Noise2", { "ADBE Noise2-0001": DY.grain || 5 }); } catch (er) {}
+}
+// ---------- faixa de contexto fixa no topo (quem rola o feed entende o assunto em qualquer segundo) ----------
+if (DY.ctx) { var CT = DY.ctx, ct0 = CT[0], ct1 = CT[1] || D.speechEnd, cy0 = CT[3] || 150;
+  var cl = txt(c, CT[2], F.bold, 50, WH, CJ, 30); cl.name = "DYN contexto"; var rc = cl.sourceRectAtTime(ct0 + 0.5, false), sc0 = Math.min(100, 980 / (rc.width + 56) * 100);
+  var cbg = shapeRect(c, "DYN contexto fundo", rc.width + 56, rc.height + 30, 540, cy0, ACC, 8); pr(cbg, "scl").setValue([sc0, sc0]);
+  cl.parent = cbg; pr(cl, "pos").setValue([0, -(rc.top + rc.height / 2)]); pr(cl, "scl").setValue([100, 100]); cl.moveBefore(cbg);
+  K(pr(cbg, "scl"), [[ct0, [0, sc0], 0, 90], [ct0 + 0.3, [sc0, sc0], 90, 0]]); K(pr(cl, "op"), [[ct0 + 0.15, 0], [ct0 + 0.3, 100]]);
+  cbg.inPoint = ct0; cbg.outPoint = ct1; cl.inPoint = ct0; cl.outPoint = ct1; shadowOf(cbg, 140, 0, 24); }
+// ---------- câmera viva ----------
+if (DY.cam) {
+  var ca = c.layers.addSolid(C.ink, "DYN camera viva", W, H, 1, DUR); ca.adjustmentLayer = true; ca.moveBefore(v);
+  var tfm = fx(ca, "ADBE Geometry2"), cA = tfm.property("ADBE Geometry2-0001"), cP = tfm.property("ADBE Geometry2-0002"), cS = tfm.property("ADBE Geometry2-0003");
+  var fy = DY.camY || 560; cA.setValue([540, fy]);
+  var CL = [];
+  if (DY.cam === true) { var pats = DY.camPats || [[100, 0], [118, 0], [112, -50], [126, 40], [106, 0], [120, -40]], tt = 0, pi = 0;
+    while (tt < D.speechEnd) { CL.push([tt, pats[pi % pats.length][0], pats[pi % pats.length][1]]); tt += 1.25 + (pi % 3) * 0.35; pi++; } }
+  else CL = DY.cam;
+  for (var i = 0; i < CL.length; i++) { cS.setValueAtTime(CL[i][0], CL[i][1]); cP.setValueAtTime(CL[i][0], [540 + CL[i][2], fy]); }
+  for (var j = 1; j <= cS.numKeys; j++) { try { cS.setInterpolationTypeAtKey(j, KeyframeInterpolationType.HOLD); cP.setInterpolationTypeAtKey(j, KeyframeInterpolationType.HOLD); } catch (er) {} }
+  cS.expression = 'var i=nearestKey(time).index;if(key(i).time>time&&i>1)i--;value*(1+' + (DY.push || 0.025) + '*Math.max(0,time-key(i).time));';
+}
+// ---------- legenda de impacto (2 linhas) ----------
+if (DY.imp) for (var i = 0; i < DY.imp.length; i++) { var I = DY.imp[i], te = I[4], yy = I[5] || 1380;
+  var l1 = txt(c, I[1], F.bold, 88, WH, CJ, 0), l2 = txt(c, I[3], F.bold, 136, ACC, CJ, 0); l1.name = "DYN impacto " + I[1].substr(0, 14); l2.name = "DYN impacto " + I[3].substr(0, 14);
+  var r1 = l1.sourceRectAtTime(te - 0.02, false), s1 = Math.min(100, 940 / r1.width * 100), r2 = l2.sourceRectAtTime(te - 0.02, false), s2 = Math.min(100, 980 / r2.width * 100);
+  var h1 = r1.height * s1 / 100, h2 = r2.height * s2 / 100, top = yy - (h1 + 18 + h2) / 2;
+  pr(l1, "scl").setValue([s1, s1]); pr(l2, "scl").setValue([s2, s2]);
+  pr(l1, "pos").setValue([540, top + h1 / 2 - (r1.top + r1.height / 2) * s1 / 100]); pr(l2, "pos").setValue([540, top + h1 + 18 + h2 / 2 - (r2.top + r2.height / 2) * s2 / 100]);
+  wordPop(l1, I[0], 0.16); wordPop(l2, I[2], 0.2); l1.inPoint = I[0]; l2.inPoint = I[2]; l1.outPoint = te; l2.outPoint = te;
+  shadowOf(l1, 200, 0, 40); shadowOf(l2, 200, 0, 40); shadowOf(l2, 160, 6, 4);
+  K(pr(l2, "scl"), [[I[2], [s2, s2], 0, 90], [te - 0.15, [s2 * 1.05, s2 * 1.05], 0, 0]]);
+}
+// ---------- elipse / pílula desenhada à mão ----------
+if (DY.rings) for (var i = 0; i < DY.rings.length; i++) { var R = DY.rings[i], rt = R[0], bx;
+  if (typeof R[1] == "string") { var tl0 = findText(R[1], rt); if (!tl0) { log("DYN elipse: texto nao achado " + R[1] + " em " + rt); continue; } bx = boxOf(tl0, Math.min(rt + 0.5, R[2] - 0.05)); }
+  else bx = { x: R[1][0], y: R[1][1], w: R[1][2], h: R[1][3] };
+  var kind = R[3] || "ellipse", vl = vecLayer("DYN " + kind + " " + rt), ww = bx.w + (kind == "pill" ? 70 : 150), hh = bx.h + (kind == "pill" ? 44 : 110);
+  if (kind == "pill") { var rr = vl.v.addProperty("ADBE Vector Shape - Rect"); rr.property("ADBE Vector Rect Size").setValue([ww, hh]); rr.property("ADBE Vector Rect Roundness").setValue(hh / 2); }
+  else { var el = vl.v.addProperty("ADBE Vector Shape - Ellipse"); el.property("ADBE Vector Ellipse Size").setValue([ww, hh]); }
+  strokeOf(vl.v, R[4] ? hex(R[4]) : (kind == "pill" ? WH : ACC), kind == "pill" ? 7 : 10); trimIn(vl.v, rt, 0.42, -100);
+  pr(vl.l, "pos").setValue([bx.x, bx.y]); pr(vl.l, "rot").setValue(kind == "pill" ? 0 : -3); vl.l.inPoint = rt; vl.l.outPoint = R[2];
+  if (kind != "pill") K(pr(vl.l, "scl"), [[rt, [92, 92], 0, 80], [rt + 0.45, [100, 100], 80, 0]]);
+  shadowOf(vl.l, 120, 0, 18);
+}
+// ---------- seta curva desenhada + rótulo ----------
+if (DY.arrows) for (var i = 0; i < DY.arrows.length; i++) { var A = DY.arrows[i], at = A[0], x1 = A[1], y1 = A[2], x2 = A[3], y2 = A[4], bend = A[5] || 120, ae = A[6];
+  var dx = x2 - x1, dy = y2 - y1, ln = Math.sqrt(dx * dx + dy * dy), nx = -dy / ln, ny = dx / ln, mx = (x1 + x2) / 2 + nx * bend, my = (y1 + y2) / 2 + ny * bend;
+  var av = vecLayer("DYN seta " + at), sp = av.v.addProperty("ADBE Vector Shape - Group"), sh = new Shape();
+  sh.vertices = [[x1, y1], [mx, my], [x2, y2]]; sh.inTangents = [[0, 0], [-dx * 0.25, -dy * 0.25], [0, 0]]; sh.outTangents = [[0, 0], [dx * 0.25, dy * 0.25], [0, 0]]; sh.closed = false;
+  sp.property("ADBE Vector Shape").setValue(sh); strokeOf(av.v, ACC, 9); trimIn(av.v, at + 0.15, 0.4); av.l.inPoint = at; av.l.outPoint = ae;
+  var ex = x2 - (mx + dx * 0.25), ey = y2 - (my + dy * 0.25), el2 = Math.sqrt(ex * ex + ey * ey); ex /= el2; ey /= el2;
+  for (var s = -1; s <= 1; s += 2) { var ang = 0.55 * s, hx = x2 - 44 * (ex * Math.cos(ang) - ey * Math.sin(ang)), hy = y2 - 44 * (ex * Math.sin(ang) + ey * Math.cos(ang));
+    var hd = drawLine(c, x2, y2, hx, hy, ACC, 9, at + 0.52, 0.12, ae); hd.name = "DYN seta ponta"; }
+  if (A[7]) { var lb = txt(c, A[7], F.bold, 76, WH, CJ, 0); lb.name = "DYN rotulo " + A[7].substr(0, 14); var rl = lb.sourceRectAtTime(at + 0.3, false), sl = Math.min(100, 520 / rl.width * 100);
+    var lx = Math.max(60 + rl.width * sl / 200, Math.min(1020 - rl.width * sl / 200, x1)), ly = y1 - 30 - (rl.top + rl.height) * sl / 100;
+    pr(lb, "scl").setValue([sl, sl]); pr(lb, "pos").setValue([lx, ly]); wordPop(lb, at, 0.12); lb.inPoint = at; lb.outPoint = ae; shadowOf(lb, 200, 0, 36); }
+}
+// ---------- linha do tempo desenhando ----------
+if (DY.tl) for (var i = 0; i < DY.tl.length; i++) { var T = DY.tl[i], t0 = T[0], ty = T[1], labs = T[2], tEnd = T[3], x0 = T[4] || 150, x1 = T[5] || 930, n = labs.length, dd = 0.7;
+  var base = drawLine(c, x0, ty, x1, ty, WH, 7, t0, dd, tEnd); base.name = "DYN linha do tempo";
+  for (var k = 0; k < n; k++) { var xk = n > 1 ? x0 + (x1 - x0) * k / (n - 1) : (x0 + x1) / 2, tk = t0 + dd * (n > 1 ? k / (n - 1) : 0.5), last = k == n - 1;
+    var tick = drawLine(c, xk, ty - 26, xk, ty + 26, last ? ACC : WH, 7, tk, 0.12, tEnd); tick.name = "DYN marco " + labs[k];
+    var lt = txt(c, labs[k], F.bold, 62, last ? ACC : WH, CJ, 0); lt.name = "DYN rotulo " + labs[k]; var rk = lt.sourceRectAtTime(tk + 0.3, false);
+    pr(lt, "pos").setValue([xk, ty - 52 - (rk.top + rk.height)]); K(pr(lt, "scl"), [[tk, [40, 40], 0, 90], [tk + 0.22, [100, 100], 90, 0]]); K(pr(lt, "op"), [[tk, 0], [tk + 0.1, 100]]);
+    lt.inPoint = tk; lt.outPoint = tEnd; }
+}
+// ---------- transições ----------
+if (DY.trans) for (var i = 0; i < DY.trans.length; i++) { var X = DY.trans[i], xt = X[0], kd = X[1], xc = X[2] ? hex(X[2]) : (kd == "circle" ? WH : BK);
+  try {
+  if (kd == "ink") { // mancha de tinta: máscara que cresce com borda rasgada, cobre tudo em 0,45 s
+    var ik = c.layers.addSolid(xc, "DYN tinta " + xt, W, H, 1, DUR), m = ik.property("ADBE Mask Parade").addProperty("ADBE Mask Atom"), es = new Shape(), cx = X[3] || 180, cy = X[4] || 1650, rr2 = 60;
+    es.vertices = [[cx, cy - rr2], [cx + rr2, cy], [cx, cy + rr2], [cx - rr2, cy]]; es.inTangents = [[-33, 0], [0, -33], [33, 0], [0, 33]]; es.outTangents = [[33, 0], [0, 33], [-33, 0], [0, -33]]; es.closed = true;
+    m.property("ADBE Mask Shape").setValue(es); K(m.property("ADBE Mask Offset"), [[xt, 0, 60, 10], [xt + 0.45, 2300, 90, 33]]);
+    fx(ik, "ADBE Roughen Edges", { "ADBE Roughen Edges-0002": 160, "ADBE Roughen Edges-0005": 260 });
+    ik.inPoint = xt; ik.outPoint = xt + 0.5; }
+  else if (kd == "circle") { // círculo que cresce do canto e some sobre a cena nova
+    var cv = vecLayer("DYN circulo " + xt), ce = cv.v.addProperty("ADBE Vector Shape - Ellipse"); ce.property("ADBE Vector Ellipse Size").setValue([100, 100]);
+    var cf = cv.v.addProperty("ADBE Vector Graphic - Fill"); cf.property("ADBE Vector Fill Color").setValue(xc); pr(cv.l, "pos").setValue([X[3] || 160, X[4] || 1760]);
+    K(pr(cv.l, "scl"), [[xt, [0, 0], 0, 10], [xt + 0.38, [5200, 5200], 92, 33]]); K(pr(cv.l, "op"), [[xt + 0.38, 100], [xt + 0.5, 0]]); cv.l.inPoint = xt; cv.l.outPoint = xt + 0.52; }
+  else { // luz estourando que atravessa a tela
+    var lg = c.layers.addSolid(X[2] ? xc : hex("#FFD7A0"), "DYN luz " + xt, W, H, 1, DUR); lg.blendingMode = BlendingMode.ADD; maskRect(lg, 240, -200, 600, 2320, 380);
+    K(pr(lg, "pos"), [[xt, [-500, 960], 33, 33], [xt + 0.55, [1600, 960], 33, 33]]); K(pr(lg, "op"), [[xt, 0], [xt + 0.22, 100], [xt + 0.55, 0]]); lg.inPoint = xt; lg.outPoint = xt + 0.56; }
+  } catch (er) { log("DYN transicao " + kd + " " + xt + " linha " + er.line + ": " + er); }
+}
+} catch (err) { log("ERRO dinamico linha " + err.line + ": " + err.toString()); }

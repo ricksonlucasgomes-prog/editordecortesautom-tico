@@ -1,0 +1,12 @@
+# gerados / pesados (refazem-se pelo build ou ficam fora do historico)
+*.exe
+__pycache__/
+*.pyc
+*.log
+live/*.mp4
+painel/episodio_atual.txt
+painel/raizes.txt
+painel/episodios.txt
+build/
+dist/
+experiments/**/saida/

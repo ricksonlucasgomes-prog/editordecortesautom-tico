@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- TELA DE ESPERA DA LIVE (1920x1080). No OBS: Fonte > Navegador > "Arquivo local" = este arquivo, largura 1920, altura 1080. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Já vai começar</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#070707;font-family:"Montserrat","Segoe UI",sans-serif;}
+  .bg{position:absolute;inset:0;background:
+      radial-gradient(1000px 760px at 1420px 560px, rgba(215,38,30,.50), rgba(215,38,30,0) 70%),
+      radial-gradient(900px 600px at 150px 1080px, rgba(255,122,26,.16), rgba(0,0,0,0) 70%),
+      linear-gradient(180deg,#121212,#060606);}
+  .bg::after{content:"";position:absolute;inset:0;background:radial-gradient(1400px 900px at 50% 50%,transparent 55%,rgba(0,0,0,.75));}
+  .grid{position:absolute;inset:-96px;opacity:.09;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);
+      background-size:96px 96px;animation:grade 12s linear infinite;-webkit-mask-image:radial-gradient(1200px 760px at 1300px 520px,#000,transparent 75%);}
+  @keyframes grade{to{transform:translate(96px,96px)}}
+  .luz{position:absolute;top:-200px;width:420px;height:1500px;background:linear-gradient(90deg,transparent,rgba(255,200,150,.10),transparent);
+      transform:rotate(18deg);animation:luz 12s ease-in-out infinite;left:-600px}
+  @keyframes luz{0%,60%{left:-600px}100%{left:2300px}}
+  .grao{position:absolute;inset:0;opacity:.07;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");animation:grao .4s steps(3) infinite}
+  @keyframes grao{0%{transform:translate(0,0)}33%{transform:translate(-30px,20px)}66%{transform:translate(20px,-25px)}}
+
+  .vivo{position:absolute;left:96px;top:92px;display:flex;align-items:center;gap:18px;background:#e31b1b;color:#fff;font-weight:900;font-size:44px;
+      letter-spacing:3px;padding:14px 30px 14px 24px;border-radius:10px;box-shadow:0 10px 40px rgba(227,27,27,.55);}
+  .vivo i{width:26px;height:26px;border-radius:50%;background:#fff;animation:pulsa 1.2s ease-in-out infinite}
+  @keyframes pulsa{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+
+  .sub{position:absolute;left:100px;top:232px;color:#f4f1ea;font-weight:800;font-size:40px;letter-spacing:1px;opacity:.92}
+  .tit{position:absolute;left:84px;font-family:"Anton",Impact,sans-serif;text-transform:uppercase;line-height:.88;}
+  .t1{top:296px;font-size:218px;color:#f4f1ea;text-shadow:0 8px 0 #000,0 20px 60px rgba(0,0,0,.8);animation:entra 8s cubic-bezier(.2,.9,.2,1) infinite}
+  .t2{top:510px;font-size:286px;color:#ff3b2f;text-shadow:0 9px 0 #000,0 0 90px rgba(255,59,47,.5);animation:entra 8s cubic-bezier(.2,.9,.2,1) infinite .12s}
+  @keyframes entra{0%{transform:translateX(-60px);opacity:0}6%{transform:none;opacity:1}92%{transform:none;opacity:1}100%{transform:translateX(40px);opacity:0}}
+  svg.anel{position:absolute;left:30px;top:480px;overflow:visible}
+  svg.anel ellipse{stroke-dasharray:2900;stroke-dashoffset:2900;animation:desenha 8s ease-in-out infinite .5s}
+  @keyframes desenha{0%{stroke-dashoffset:2900}10%,90%{stroke-dashoffset:110}100%{stroke-dashoffset:-2900}}
+
+  .passos{position:absolute;left:100px;top:880px;display:flex;gap:16px;z-index:6}
+  .passos span{font-weight:900;font-size:30px;padding:12px 22px;border-radius:8px;border:3px solid rgba(244,241,234,.35);color:rgba(244,241,234,.55);transition:transform .3s}
+  .passos span.on{background:#f4f1ea;color:#0b0b0b;border-color:#f4f1ea;transform:translateY(-6px);box-shadow:0 12px 30px rgba(0,0,0,.6)}
+
+  .fone{position:absolute;width:420px;height:746px;border-radius:52px;background:#000;padding:14px;
+      box-shadow:0 40px 90px rgba(0,0,0,.8),0 0 0 4px #2a2a2a,0 0 0 7px #0b0b0b;overflow:hidden}
+  .fone .tela{position:relative;width:100%;height:100%;border-radius:40px;overflow:hidden;background:#111}
+  .fone img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.12)}
+  .fone img.on{opacity:1;animation:soco .9s cubic-bezier(.2,.9,.2,1) forwards}
+  @keyframes soco{from{transform:scale(1.14)}to{transform:scale(1.0)}}
+  .f1{left:1230px;top:96px;transform:rotate(-7deg);animation:flutua1 6s ease-in-out infinite}
+  .f2{left:1530px;top:200px;transform:rotate(8deg) scale(.86);animation:flutua2 8s ease-in-out infinite;opacity:.9}
+  @keyframes flutua1{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(-5deg) translateY(-18px)}}
+  @keyframes flutua2{0%,100%{transform:rotate(8deg) scale(.86) translateY(0)}50%{transform:rotate(6deg) scale(.86) translateY(16px)}}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  .flash.on{animation:flash .25s ease-out}
+  @keyframes flash{from{opacity:.35}to{opacity:0}}
+
+  .faixa{position:absolute;left:0;right:0;bottom:0;height:78px;background:#e31b1b;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+  .faixa div{position:absolute;white-space:nowrap;top:16px;font-weight:900;font-size:36px;color:#fff;letter-spacing:2px;animation:corre 72s linear infinite}
+  @keyframes corre{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style></head>
+<body>
+  <div class="bg"></div><div class="grid"></div><div class="luz"></div>
+
+  <div class="fone f2"><div class="tela" id="t2"></div></div>
+  <div class="fone f1"><div class="tela" id="t1"><div class="flash" id="fl"></div></div></div>
+
+  <div class="vivo"><i></i>A LIVE JÁ VAI COMEÇAR</div>
+  <div class="sub">DO PODCAST AO REELS, EM TEMPO REAL</div>
+  <div class="tit t1">IA EDITANDO</div>
+  <div class="tit t2">CORTES</div>
+  <svg class="anel" width="1000" height="340" viewBox="0 0 1000 340">
+    <ellipse cx="470" cy="160" rx="452" ry="142" fill="none" stroke="#f4f1ea" stroke-width="12" stroke-linecap="round" transform="rotate(-3 470 160)"/>
+  </svg>
+  <div class="passos" id="passos">
+    <span>1 · TRANSCREVER</span><span>2 · ACHAR O GANCHO</span><span>3 · PREMIERE</span><span>4 · MOTION NO AFTER</span>
+  </div>
+
+  <div class="faixa"><div id="txt"></div></div>
+  <div class="grao"></div>
+
+<script>
+  // telas genéricas no estilo dos nossos cortes (cenas.html -> g1..g8.png)
+  const Q = ['g1.png','g2.png','g3.png','g4.png','g5.png','g6.png','g7.png','g8.png'];
+  function monta(id, lista) { const t = document.getElementById(id); return lista.map(s => { const i = new Image(); i.src = s; t.insertBefore(i, t.firstChild); return i; }); }
+  const A = monta('t1', Q), B = monta('t2', Q.slice(4).concat(Q.slice(0, 4)));
+  let k = 0;
+  function troca() {
+    [A, B].forEach(L => { L.forEach(i => i.classList.remove('on')); void L[0].offsetWidth; L[k % L.length].classList.add('on'); });
+    const f = document.getElementById('fl'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    k++;
+  }
+  const REC = new URLSearchParams(location.search).has('rec');
+  if (!REC) { troca(); setInterval(troca, 1500); }   // um corte a cada 1,5 s, como na edição dinâmica
+
+  const P = [...document.querySelectorAll('#passos span')]; let p = 0;
+  if (!REC) { setInterval(() => { P.forEach(s => s.classList.remove('on')); P[p % P.length].classList.add('on'); p++; }, 2000); P[0].classList.add('on'); }
+
+  const frase = '  A LIVE JÁ VAI COMEÇAR  •  HOJE: A IA EDITANDO CORTES DE PODCAST AO VIVO  •  DEIXE SEU LIKE  •  COMENTE QUAL PODCAST VOCÊ QUER VER VIRAR CORTE  •  PREMIERE + AFTER EFFECTS + IA  •';
+  document.getElementById('txt').textContent = frase.repeat(6);
+
+  // MODO GRAVAÇÃO (espera.html?rec): o gravador chama setT(segundos) para cada quadro. Tudo fecha em 24 s (loop sem emenda).
+  window.setT = function (t) {
+    const kk = Math.floor(t / 1.5), dt = (t - kk * 1.5) * 1000;
+    [A, B].forEach(L => { L.forEach(i => i.classList.remove('on')); L[kk % L.length].classList.add('on'); });
+    const f = document.getElementById('fl'); f.classList.add('on');
+    P.forEach(x => x.classList.remove('on')); P[Math.floor(t / 2) % P.length].classList.add('on');
+    document.getAnimations().forEach(a => { a.pause(); const el = a.effect && a.effect.target;
+      a.currentTime = (el && (el.tagName === 'IMG' || el.id === 'fl')) ? dt : t * 1000; });
+    return document.getAnimations().length;
+  };
+
+</script>
+</body></html>

@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Cortes</title>
+<style>
+:root{
+  --bg:#0f1115; --pane:#161a21; --card:#1c212a; --card2:#232a36; --line:#2b3240;
+  --txt:#e9ecf1; --sub:#9aa3b2; --dim:#677083;
+  --acc:#ff7a1a; --acc2:#ffb067; --ok:#35c46a; --warn:#f2c14e; --bad:#ff4d4f; --run:#4aa3ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+button{font:inherit}
+header{display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid var(--line);background:var(--pane)}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+header h1 b{color:var(--acc)}
+#resumo{color:var(--sub);font-size:13px}
+.apps{display:flex;gap:14px;margin-left:auto;color:var(--sub);font-size:13px;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dim);margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.hora{color:var(--dim);font-size:12px;min-width:66px;text-align:right}
+main{flex:1;display:flex;min-height:0}
+aside{width:330px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:12px;background:var(--pane)}
+.ahead{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px}
+.ahead h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);margin:0}
+.ep{background:var(--card);border:1px solid transparent;border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,background .15s}
+.ep:hover{background:var(--card2)}
+.ep.sel{border-color:var(--acc);background:var(--card2)}
+.ep .pai{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep .nm{font-weight:600;margin:2px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ep .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:6px}
+.mini{display:flex;gap:2px;margin-top:6px;height:5px}
+.mini i{flex:1;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.mini i b{position:absolute;inset:0;background:var(--acc)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bd{font-size:10.5px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:20px;text-transform:uppercase;white-space:nowrap}
+.bd.wait{background:rgba(242,193,78,.15);color:var(--warn)}
+.bd.run{background:rgba(74,163,255,.15);color:var(--run)}
+.bd.ia{background:rgba(255,122,26,.15);color:var(--acc2)}
+.bd.ok{background:rgba(53,196,106,.15);color:var(--ok)}
+.bd.bad{background:rgba(255,77,79,.15);color:var(--bad)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>b{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:6px;transition:width .5s}
+.bar.big{height:12px}
+.bar.run>b{background:linear-gradient(90deg,#2f7fd6,var(--run))}
+.bar.ind>b{width:35%!important;animation:ind 1.4s infinite ease-in-out}
+@keyframes ind{0%{margin-left:-35%}100%{margin-left:100%}}
+section.det{flex:1;overflow:auto;padding:20px 26px 60px}
+.topo{display:flex;align-items:flex-start;gap:20px}
+.topo h2{margin:0 0 4px;font-size:21px}
+.sub{color:var(--sub);font-size:13px}
+.topo .pct{margin-left:auto;text-align:right;flex:none}
+.topo .pct big{font-size:34px;font-weight:800;color:var(--acc)}
+.btn{background:var(--card2);border:1px solid var(--line);color:var(--txt);padding:7px 13px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0f05;font-weight:700}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.ok{border-color:rgba(53,196,106,.5);color:var(--ok)}
+.btn.bad{border-color:rgba(255,77,79,.5);color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--sub)}
+.chk span::before{content:'●';margin-right:5px;color:var(--bad)}
+.chk span.ok::before{color:var(--ok)}
+.box{background:var(--card);border-radius:12px;padding:16px 18px;margin-top:16px}
+.box h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);display:flex;align-items:center;gap:10px}
+.box h3 .btn{margin-left:auto;text-transform:none;letter-spacing:0}
+.prox{border-left:4px solid var(--acc);white-space:pre-wrap}
+.prox.wait{border-left-color:var(--warn);background:linear-gradient(90deg,rgba(242,193,78,.08),var(--card) 40%)}
+.job{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;align-items:center;margin-bottom:12px}
+.job .n{font-weight:600}
+.job .e{color:var(--sub);font-size:12px;text-align:right}
+.job .d{grid-column:1/-1;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vazio{color:var(--dim);font-size:13px}
+.ferr{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;color:var(--dim);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.ig{font-weight:800;color:var(--acc2);width:52px}
+td.tt{max-width:300px}
+td.tt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td.tt small{color:var(--dim)}
+.trk{display:flex;align-items:center}
+.trk span{width:20px;height:20px;border-radius:50%;background:var(--card2);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--dim);flex:none}
+.trk span.ok{background:var(--acc);border-color:var(--acc);color:#1a0f05}
+.trk span.now{border-color:var(--warn);color:var(--warn);box-shadow:0 0 0 3px rgba(242,193,78,.18)}
+.trk em{width:8px;height:2px;background:var(--line);flex:none}
+.trk em.ok{background:var(--acc)}
+tr.rep td{opacity:.6}
+tr.rep .trk span.ok{background:var(--bad);border-color:var(--bad)}
+.nxt{font-size:12px;color:var(--sub);white-space:nowrap}
+.nxt.done{color:var(--ok);font-weight:700}
+.nxt.rep{color:var(--bad);font-weight:700}
+.pc{width:110px}
+.pc small{display:block;color:var(--dim);font-size:11px;margin-top:3px}
+td.ac{white-space:nowrap;text-align:right}
+td.ac .btn{margin-left:4px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:11.5px;color:var(--sub)}
+.leg b{color:var(--acc2);margin-right:3px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.thumbs img{width:100%;border-radius:8px;display:block;background:#000;cursor:zoom-in}
+.thumbs small{color:var(--dim);font-size:11px}
+.lst div{padding:6px 0;border-bottom:1px solid var(--line);color:var(--sub);font-size:12.5px}
+.lst div:last-child{border:0}
+.hist div{display:flex;gap:10px;align-items:center}
+.hist .st{width:72px;flex:none}
+.hist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* menus e janelas */
+.menu{position:fixed;z-index:20;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:250px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.menu h4{margin:6px 10px 4px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--txt);padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.menu button:hover{background:var(--line)}
+.menu button:disabled{color:var(--dim);cursor:not-allowed;background:none}
+.menu button small{display:block;color:var(--dim);font-size:11px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:30}
+.modal .cx{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(560px,92vw);max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 6px;font-size:17px}
+.modal p{color:var(--sub);margin:6px 0 14px;white-space:pre-wrap}
+.modal label{display:block;font-size:12px;color:var(--sub);margin:12px 0 5px}
+.modal input,.modal select,.modal textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font:inherit}
+.modal textarea{min-height:90px;resize:vertical}
+.modal .rod{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.modal pre{background:var(--bg);border-radius:8px;padding:12px;max-height:60vh;overflow:auto;font-size:12px;white-space:pre-wrap;color:var(--sub)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:11px 18px;border-radius:10px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:80vw}
+.toast.err{border-color:var(--bad);color:#ffd0d0}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+.zoom img{max-width:94vw;max-height:94vh}
+.erro{color:var(--bad);padding:30px}
+@media (max-width:1100px){aside{width:260px}.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel de <b>Cortes</b></h1>
+  <span id="resumo"></span>
+  <div class="apps" id="apps"></div>
+  <div class="hora" id="hora"></div>
+</header>
+<main>
+  <aside>
+    <div class="ahead"><h2>Episódios</h2><button class="btn sm" onclick="novaPasta()">+ Preparar pasta</button></div>
+    <div id="lista"><div class="vazio" style="padding:8px">Procurando episódios…</div></div>
+  </aside>
+  <section class="det" id="det"></section>
+</main>
+<div class="zoom" id="zoom" onclick="this.style.display='none'"><img id="zimg" alt=""></div>
+<script>
+const TOKEN = '__TOKEN__';
+let SEL = '', ST = null, PAUSA = 0;
+try { SEL = localStorage.getItem('painel_sel') || ''; } catch (e) {}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = p => Math.round((p || 0) * 100);
+const tempo = s => s == null ? '' : s < 60 ? Math.max(1, Math.round(s)) + ' s' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min';
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const J = v => esc(JSON.stringify(v));
+
+function toast(msg, err) {
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 7000 : 4500);
+}
+async function post(d) {
+  try {
+    const r = await fetch('/acao', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Token': TOKEN}, body: JSON.stringify(d)});
+    const j = await r.json();
+    if (j.erro) { toast(j.erro, true); return null; }
+    if (j.msg) toast(j.msg);
+    setTimeout(carrega, 400);
+    return j;
+  } catch (e) { toast('Sem conexão com o painel.', true); return null; }
+}
+/* janela de dialogo generica: campos [{id,label,tipo,opcoes,valor,ph}] */
+function dialogo(titulo, texto, campos, okTxt, cb, perigo) {
+  fecharMenu(); PAUSA = Date.now() + 3600e3;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="cx"><h3>${esc(titulo)}</h3>${texto ? `<p>${esc(texto)}</p>` : ''}
+    ${(campos || []).map(c => `<label>${esc(c.label)}</label>${
+      c.tipo === 'select' ? `<select id="f_${c.id}">${c.opcoes.map(o => `<option value="${esc(o[0])}" ${o[0] == c.valor ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`
+      : c.tipo === 'area' ? `<textarea id="f_${c.id}" placeholder="${esc(c.ph || '')}">${esc(c.valor || '')}</textarea>`
+      : `<input id="f_${c.id}" value="${esc(c.valor || '')}" placeholder="${esc(c.ph || '')}">`}`).join('')}
+    <div class="rod"><button class="btn" data-x>Cancelar</button><button class="btn ${perigo ? 'bad' : 'pri'}" data-ok>${esc(okTxt || 'OK')}</button></div></div>`;
+  document.body.appendChild(m);
+  const fecha = () => { m.remove(); PAUSA = 0; };
+  m.querySelector('[data-x]').onclick = fecha;
+  m.onclick = e => { if (e.target === m) fecha(); };
+  m.querySelector('[data-ok]').onclick = async () => {
+    const v = {}; (campos || []).forEach(c => v[c.id] = m.querySelector('#f_' + c.id).value);
+    fecha(); await cb(v);
+  };
+  const f = m.querySelector('input,textarea,select'); if (f) f.focus();
+}
+function verLog(t) {
+  PAUSA = Date.now() + 3600e3;
+  fetch('/log?ep=' + encodeURIComponent(SEL) + '&id=' + encodeURIComponent(t.id)).then(r => r.text()).then(txt => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="cx" style="width:min(900px,94vw)"><h3>${esc(t.nome)}</h3><p>${esc(t.status)} · ${tempo(t.dur)}</p><pre>${esc(txt || '(vazio)')}</pre>
+      <div class="rod"><button class="btn" data-a>Abrir no Bloco de Notas</button><button class="btn pri" data-x>Fechar</button></div></div>`;
+    document.body.appendChild(m);
+    const pre = m.querySelector('pre'); pre.scrollTop = pre.scrollHeight;
+    const fecha = () => { m.remove(); PAUSA = 0; };
+    m.querySelector('[data-x]').onclick = fecha; m.onclick = e => { if (e.target === m) fecha(); };
+    m.querySelector('[data-a]').onclick = () => post({acao: 'abrir', ep: SEL, alvo: 'log', id: t.id});
+  });
+}
+/* menu flutuante */
+function fecharMenu() { document.querySelectorAll('.menu').forEach(x => x.remove()); }
+function menu(ev, html) {
+  ev.stopPropagation(); fecharMenu();
+  const m = document.createElement('div'); m.className = 'menu'; m.innerHTML = html; document.body.appendChild(m);
+  const r = ev.currentTarget.getBoundingClientRect();
+  let x = Math.min(r.left, innerWidth - m.offsetWidth - 10), y = r.bottom + 4;
+  if (y + m.offsetHeight > innerHeight - 10) y = Math.max(10, r.top - m.offsetHeight - 4);
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+}
+document.addEventListener('click', fecharMenu);
+
+/* ----- acoes ----- */
+function escolhe(ep) { SEL = ep; try { localStorage.setItem('painel_sel', ep); } catch (e) {} carrega(); }
+function zoom(src) { document.getElementById('zimg').src = src; document.getElementById('zoom').style.display = 'flex'; }
+async function novaPasta() {
+  toast('Escolha a pasta do episódio na janela que abriu…');
+  const j = await post({acao: 'escolher_pasta'});
+  if (!j || !j.pasta) return;
+  dialogo('Preparar pasta de cortes', 'Vou criar nela o ESTADO, o DIÁRIO, as instruções para a IA e os atalhos.\n\n' + j.pasta, [], 'Preparar', async () => {
+    const r = await post({acao: 'preparar', pasta: j.pasta}); if (r && r.ep) escolhe(r.ep);
+  });
+}
+function cortesOpc(d, filtro) { return (d.cortes || []).filter(filtro || (() => true)).map(c => [c.ig, c.ig + ' — ' + c.titulo]); }
+async function abrirIA(agente, tarefa, corte, recado, forcar) {
+  const j = await post({acao: 'abrir_ia', ep: SEL, agente, tarefa, corte, recado, forcar});
+  if (j && j.pergunta) dialogo('Já tem uma IA editando', j.pergunta, [], 'Abrir mesmo assim', () => abrirIA(agente, tarefa, corte, recado, true), true);
+}
+function iaDialogo(agente, tarefa, corte) {
+  const d = ST.det, T = ST.tarefas_ia;
+  const precisaCorte = ['4', '5', '6', '7'];
+  const campos = [{id: 'tarefa', label: 'Tarefa', tipo: 'select', opcoes: Object.entries(T), valor: tarefa || '1'},
+                  {id: 'corte', label: 'Corte (para as tarefas 4 a 7)', tipo: 'select', opcoes: [['', '—']].concat(cortesOpc(d)), valor: corte || ''},
+                  {id: 'recado', label: 'Recado para a IA (opcional; vale mais que o ESTADO)', tipo: 'area', ph: 'Ex.: no IG03 corte a frase do apresentador no começo'}];
+  dialogo('Abrir o ' + (agente === 'codex' ? 'Codex' : 'Claude'), 'Abre numa janela nova, já no episódio, com o manual e a checagem.', campos, 'Abrir', v => {
+    if (precisaCorte.includes(v.tarefa) && !v.corte) { toast('Escolha o corte para essa tarefa.', true); return; }
+    abrirIA(agente, v.tarefa, v.corte, v.recado);
+  });
+}
+function rodar(chave, corte, extra) {
+  const F = ST.ferramentas[chave];
+  const nome = F.nome + (corte ? ' ' + corte : '');
+  if (chave === 'ouvir') {
+    return dialogo(F.nome, F.desc, [{id: 'trecho', label: 'Trecho (início:fim em segundos do episódio)', ph: '1234.5:1240'}], 'Ouvir', v => post({acao: 'rodar', ep: SEL, ferramenta: chave, args: {trecho: v.trecho}}));
+  }
+  const args = Object.assign({}, extra || {});
+  if (chave === 'rastrear') { const c = ST.det.cortes.find(x => x.ig === corte); args.titulo = c ? c.titulo : corte; }
+  dialogo(nome, F.desc + '\n\nRoda em segundo plano; dá para continuar usando o painel.', [], 'Rodar', () => post({acao: 'rodar', ep: SEL, ferramenta: chave, corte, args}));
+}
+function decidir(corte, decisao) {
+  if (decisao === 'aprovado')
+    return dialogo('Aprovar ' + corte, 'Vou marcar como APROVADO no ESTADO e no DIÁRIO e avisar a IA. Se você mexeu no corte no Premiere, ela usa a sua versão.', [], 'Aprovar', () => post({acao: 'decidir', ep: SEL, corte, decisao}));
+  dialogo('Reprovar ' + corte, 'Diga o motivo: a IA usa isso para refazer ou trocar o corte.', [{id: 'nota', label: 'Motivo', tipo: 'area', ph: 'Ex.: começo fraco, falta contexto'}], 'Reprovar', v => post({acao: 'decidir', ep: SEL, corte, decisao, nota: v.nota}), true);
+}
+function recado() { dialogo('Recado para a IA', 'Fica guardado no episódio. A IA (Claude ou Codex) lê quando abrir, cumpre e marca como feito.', [{id: 'texto', label: 'Recado', tipo: 'area'}], 'Guardar', v => post({acao: 'recado', ep: SEL, texto: v.texto})); }
+function regra() { dialogo('Ensinar uma regra', 'Vai para os Aprendizados do manual: vale para todos os episódios, Claude e Codex.', [{id: 'texto', label: 'Regra (e o porquê)', tipo: 'area', ph: 'Ex.: nunca usar zoom acima de 112%, fica pixelado'}], 'Anotar no manual', v => post({acao: 'aprendizado', ep: SEL, texto: v.texto})); }
+function menuCorte(ev, ig) {
+  const d = ST.det, c = d.cortes.find(x => x.ig === ig), a = c.arq, F = ST.ferramentas;
+  const b = (chave, ok, dica) => `<button ${ok ? '' : 'disabled'} onclick='rodar(${J(chave)}, ${J(ig)})'>${esc(F[chave].nome)}${ok ? '' : `<small>${esc(dica)}</small>`}</button>`;
+  const ia = (t, txt) => `<button onclick='iaDialogo("claude", ${J(t)}, ${J(ig)})'>${esc(txt)}</button>`;
+  const after = ST.apps['After Effects'];
+  menu(ev, `<h4>${esc(ig)} · com a IA</h4>${ia('4', 'Levar para o After (motion completo)')}${ia('5', 'B-roll e objeto do gancho')}${ia('6', 'Melhorar (diretor de arte)')}${ia('7', 'Legenda do post')}
+    <h4>Etapas (rodar agora)</h4>
+    ${b('xml_reframe', a.revisado, 'falta exportar o XML (a IA faz)')}
+    ${b('rastrear', a.reframe, 'falta ler o corte aprovado')}
+    ${b('transcrever', a.rastreado, 'falta rastrear')}
+    ${b('mascaras', a.rastreado && a.behind > 0, 'falta a cfg com letras atrás')}
+    ${b('gen', a.cfg && a.words && after, !after ? 'abra o After' : 'falta roteiro ou transcrição')}
+    ${b('broll', a.broll && a.build && after, !after ? 'abra o After' : 'falta a lista de B-roll ou a comp')}
+    ${b('qa', a.build && after, !after ? 'abra o After' : 'falta montar a comp')}
+    ${c.folhas.length ? `<h4>Ver</h4><button onclick='folhas(${J(ig)})'>Folhas de conferência (${c.folhas.length})</button>` : ''}`);
+}
+function folhas(ig) {
+  const c = ST.det.cortes.find(x => x.ig === ig); PAUSA = Date.now() + 3600e3;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="cx" style="width:min(1200px,96vw)"><h3>Conferência do ${esc(ig)}</h3><div class="thumbs" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${c.folhas.map(p => {
+    const src = '/arquivo?ep=' + encodeURIComponent(SEL) + '&p=' + encodeURIComponent(p);
+    return `<img src="${src}" onclick="zoom(this.src)" alt="">`; }).join('')}</div><div class="rod"><button class="btn pri" data-x>Fechar</button></div></div>`;
+  document.body.appendChild(m);
+  const fecha = () => { m.remove(); PAUSA = 0; };
+  m.querySelector('[data-x]').onclick = fecha; m.onclick = e => { if (e.target === m) fecha(); };
+}
+
+/* ----- desenho ----- */
+function barra(p, cls) {
+  if (p == null) return `<div class="bar ${cls || ''} ind"><b></b></div>`;
+  return `<div class="bar ${cls || ''}"><b style="width:${pct(p)}%"></b></div>`;
+}
+function lista(L, sel) {
+  document.getElementById('lista').innerHTML = L.map(e => `
+    <div class="ep ${e.ep === sel ? 'sel' : ''}" onclick='escolhe(${J(e.ep)})'>
+      <div class="pai">${esc(e.pai)}</div>
+      <div class="nm">${esc(e.nome)}</div>
+      ${barra(e.prog)}
+      <div class="mini">${(e.mini || []).map(p => `<i><b style="width:${pct(p)}%"></b></i>`).join('')}</div>
+      <div class="meta"><span>${e.n ? `${e.prontos || 0} de ${e.n} cortes prontos` : 'sem cortes ainda'}</span><span>${pct(e.prog)}%</span></div>
+      <div class="badges">
+        ${e.aguarda ? '<span class="bd wait">aguardando você</span>' : ''}
+        ${(e.trab || []).length ? `<span class="bd run">rodando ${e.trab.length}</span>` : ''}
+        ${e.ia ? `<span class="bd ia">${esc(e.ia.agente || 'IA')} editando</span>` : ''}
+        ${e.erro ? '<span class="bd bad">erro ao ler</span>' : ''}
+      </div>
+    </div>`).join('') || '<div class="vazio" style="padding:8px">Nenhum episódio encontrado.</div>';
+}
+function detalhe(d) {
+  const el = document.getElementById('det');
+  if (!d) { el.innerHTML = '<div class="vazio">Escolha um episódio.</div>'; return; }
+  if (d.erro) { el.innerHTML = `<div class="erro">Não consegui ler este episódio: ${esc(d.erro)}</div>`; return; }
+  const N = d.etapas_nomes || [], F = ST.ferramentas;
+  const linhas = (d.cortes || []).map(c => {
+    const now = c.etapas.findIndex(v => !v);
+    const trk = c.etapas.map((v, i) => `${i ? `<em class="${v && c.etapas[i - 1] ? 'ok' : ''}"></em>` : ''}<span class="${v ? 'ok' : (i === now ? 'now' : '')}" title="${esc(N[i])}${v ? ' ✓' : ''}">${i + 1}</span>`).join('');
+    const tip = Object.entries(c.txt).filter(([k, v]) => v && v !== '-').map(([k, v]) => k + ': ' + v).join('\n');
+    const prox = c.reprovado ? '<span class="nxt rep">Reprovado</span>' : c.proxima === 'Pronto' ? '<span class="nxt done">Pronto ✓</span>' : `<span class="nxt">Próxima: ${esc(c.proxima)}</span>`;
+    const decide = c.montado && !c.aprovado && !c.reprovado
+      ? `<button class="btn sm ok" onclick='decidir(${J(c.ig)}, "aprovado")'>Aprovar</button><button class="btn sm bad" onclick='decidir(${J(c.ig)}, "reprovado")'>Reprovar</button>` : '';
+    return `<tr class="${c.reprovado ? 'rep' : ''}" title="${esc(tip)}">
+      <td class="ig">${esc(c.ig)}</td>
+      <td class="tt"><div>${esc(c.titulo)}</div><small>${esc(c.dur)}</small></td>
+      <td><div class="trk">${trk}</div></td>
+      <td class="pc">${barra(c.prog)}<small>${c.feitas} de ${N.length} etapas</small></td>
+      <td>${prox}</td>
+      <td class="ac">${decide}<button class="btn sm" onclick='menuCorte(event, ${J(c.ig)})'>Etapas ▾</button></td></tr>`;
+  }).join('');
+  const trab = (d.trab || []).map(t => `<div class="job"><div class="n">${esc(t.nome)}</div>
+      <div class="e">${t.prog != null ? pct(t.prog) + '%' : ''}${t.eta != null ? ' · falta ' + tempo(t.eta) : ''}</div>
+      <div>${t.painel ? `<button class="btn sm" onclick='verLog(${J({id: t.id, nome: t.nome, status: 'rodando', dur: 0})})'>Ver</button> <button class="btn sm bad" onclick='dialogo("Cancelar?", ${J(t.nome)}, [], "Cancelar a tarefa", () => post({acao: "cancelar", ep: SEL, id: ${J(t.id)}}), true)'>Parar</button>` : ''}</div>
+      <div style="grid-column:1/-1">${barra(t.prog, 'run')}</div><div class="d">${esc(t.det)}</div></div>`).join('');
+  const st = {ok: '<span class="bd ok">ok</span>', erro: '<span class="bd bad">erro</span>', cancelada: '<span class="bd">cancelada</span>', interrompida: '<span class="bd bad">interrompida</span>'};
+  const hist = (d.hist || []).map(t => `<div><span class="st">${st[t.status] || esc(t.status)}</span><span class="nm">${esc(t.nome)}</span><span class="sub">${tempo(t.dur)}</span><button class="btn sm" onclick='verLog(${J(t)})'>Ver</button></div>`).join('');
+  const ferrEp = ['transcrever_ep', 'folhas_ep', 'conferir', 'plan_pr', 'ouvir'].map(k => `<button class="btn" title="${esc(F[k].desc)}" onclick='rodar(${J(k)})'>${esc(F[k].nome)}</button>`).join('');
+  el.innerHTML = `
+    <div class="topo">
+      <div>
+        <div class="sub">${esc(d.pai)}</div>
+        <h2>${esc(d.nome)}</h2>
+        <div class="sub">${d.etapa ? 'Etapa: ' + md(d.etapa) + ' · ' : ''}atualizado ${esc(d.atualizado)}</div>
+      </div>
+      <div class="pct"><big>${pct(d.prog)}%</big><div class="sub">${d.prontos || 0} de ${d.n} cortes prontos</div></div>
+    </div>
+    <div style="margin-top:12px">${barra(d.prog, 'big')}</div>
+    <div class="acoes">
+      <button class="btn pri" onclick='abrirIA("claude", "1")'>▶ Continuar com Claude</button>
+      <button class="btn" onclick='abrirIA("codex", "1")'>▶ Continuar com Codex</button>
+      <button class="btn" onclick='iaDialogo("claude")'>Outra tarefa…</button>
+      <button class="btn" onclick='recado()'>Recado para a IA</button>
+      <button class="btn" onclick='regra()'>Ensinar uma regra</button>
+      <button class="btn" onclick='post({acao:"abrir", ep: SEL, alvo:"premiere"})'>Abrir Premiere</button>
+      <button class="btn" onclick='post({acao:"abrir", ep: SEL, alvo:"after"})'>Abrir After</button>
+      <button class="btn" onclick='post({acao:"abrir", ep: SEL, alvo:"pasta"})'>Abrir pasta</button>
+    </div>
+    <div class="chk">${(d.checagem || []).map(c => `<span class="${c.ok ? 'ok' : ''}">${esc(c.n)}</span>`).join('')}${d.ia ? `<span>${esc(d.ia.agente)} editando desde ${esc(d.ia.inicio)}</span>` : ''}</div>
+    <div class="box prox ${d.aguarda ? 'wait' : ''}">
+      <h3>Próximo passo ${d.aguarda ? '<span class="bd wait">aguardando você</span>' : ''}</h3>${md(d.prox || '—')}
+    </div>
+    <div class="box"><h3>Rodando agora</h3>${trab || '<div class="vazio">Nada rodando neste episódio.</div>'}</div>
+    <div class="box"><h3>Cortes</h3>
+      ${linhas ? `<table><thead><tr><th>Corte</th><th>Assunto</th><th>Etapas</th><th>Andamento</th><th></th><th></th></tr></thead><tbody>${linhas}</tbody></table>
+      <div class="leg">${N.map((n, i) => `<span><b>${i + 1}</b>${esc(n)}</span>`).join('')}</div>` : '<div class="vazio">Ainda sem cortes escolhidos.</div>'}
+    </div>
+    <div class="box"><h3>Ferramentas do episódio</h3><div class="ferr">${ferrEp}</div></div>
+    <div class="cols">
+      <div class="box lst hist"><h3>Tarefas feitas pelo painel</h3>${hist || '<div class="vazio">Nenhuma ainda.</div>'}</div>
+      <div class="box lst"><h3>Recados para a IA <button class="btn sm" onclick="recado()">+ Recado</button></h3>${(d.recados || []).slice().reverse().map(r => `<div>${r.startsWith('[x]') ? '✓ ' : '• '}${md(r.replace(/^\[[ x]\]\s*/, ''))}</div>`).join('') || '<div class="vazio">Nenhum.</div>'}</div>
+    </div>
+    <div class="cols">
+      <div class="box"><h3>Últimas folhas de conferência</h3>${(d.imgs || []).length ? `<div class="thumbs">${d.imgs.map(i => {
+        const src = '/arquivo?ep=' + encodeURIComponent(d.ep) + '&p=' + encodeURIComponent(i.p) + '&m=' + i.m;
+        return `<div><img loading="lazy" src="${src}" onclick="zoom(this.src)" alt=""><small>${esc(i.p.split('/').pop())}</small></div>`; }).join('')}</div>` : '<div class="vazio">Nenhuma ainda.</div>'}</div>
+      <div class="box lst"><h3>Diário (últimas linhas)</h3>${(d.diario || []).slice().reverse().map(l => `<div>${md(l.replace(/^-\s*/, ''))}</div>`).join('') || '<div class="vazio">Vazio.</div>'}</div>
+    </div>
+    <div class="box lst"><h3>Regras aprendidas (últimas) <button class="btn sm" onclick="regra()">+ Regra</button></h3>${(ST.aprendizados || []).slice().reverse().map(l => `<div>${md(l)}</div>`).join('')}</div>`;
+}
+async function carrega() {
+  if (Date.now() < PAUSA || document.querySelector('.menu')) return;
+  try {
+    const r = await fetch('/status?ep=' + encodeURIComponent(SEL)); const s = await r.json();
+    if (s.erro) throw new Error(s.erro);
+    ST = s; SEL = s.sel;
+    const y = document.getElementById('det').scrollTop;
+    lista(s.lista, s.sel); detalhe(s.det);
+    document.getElementById('det').scrollTop = y;
+    const ag = s.lista.filter(e => e.aguarda).length, rod = s.lista.reduce((a, e) => a + (e.trab || []).length, 0);
+    document.getElementById('resumo').textContent = `${s.lista.length} episódios · ${ag} aguardando você · ${rod} rodando`;
+    document.getElementById('apps').innerHTML = Object.entries(s.apps || {}).map(([k, v]) => `<span><i class="dot ${v ? 'on' : ''}"></i>${esc(k)}</span>`).join('');
+    document.getElementById('hora').textContent = s.hora;
+  } catch (e) {
+    document.getElementById('hora').textContent = 'sem conexão';
+  }
+}
+carrega(); setInterval(carrega, 4000);
+</script>
+</body>
+</html>

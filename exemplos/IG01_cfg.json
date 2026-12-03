@@ -1,0 +1,384 @@
+{
+ "slug": "PARIDADE_NAO_E_PRIVILEGIO",
+ "outTitle": "Paridade nao e privilegio",
+ "ep": "#141",
+ "brandLine": "PAUTAS MILITARES · ASSEGO",
+ "outDir": "Cortes/",
+ "hookEnd": 2.9,
+ "hookStyle": "neon",
+ "title": [
+  "MILITAR VIVE",
+  "20 ANOS MENOS"
+ ],
+ "tags": [
+  [
+   3.0,
+   5.5,
+   "SUBTENENTE SÉRGIO",
+   "PRESIDENTE DA ASSEGO"
+  ]
+ ],
+ "heavy": true,
+ "maxWords": 1,
+ "capSize": 150,
+ "lineStyle": "neon",
+ "neonY": 1150,
+ "speechEnd": 55.4,
+ "palette": {
+  "gold": "#3DA5FF",
+  "blue": "#3DA5FF",
+  "spoken": "#F5F2EA"
+ },
+ "fonts": {
+  "head": "Anton-Regular",
+  "bold": "Montserrat-Black",
+  "semi": "Montserrat-ExtraBold"
+ },
+ "lines": [
+  [
+   27.5,
+   29.2,
+   "SEM LIMITE",
+   "cream",
+   130,
+   true
+  ]
+ ],
+ "slams": [
+  [
+   15.1,
+   17.9,
+   "OS\rPRIVILEGIADOS",
+   "red",
+   150,
+   [
+    0,
+    1
+   ]
+  ],
+  [
+   53.2,
+   55.35,
+   "20 ANOS\rA MENOS",
+   "red",
+   240,
+   [
+    0,
+    1
+   ]
+  ]
+ ],
+ "behind": [
+  [
+   8.95,
+   10.5,
+   "PARIDADE",
+   "gold",
+   330,
+   300
+  ],
+  [
+   22.6,
+   24.9,
+   "DIREITOS",
+   "gold",
+   340,
+   300
+  ],
+  [
+   30.0,
+   31.9,
+   "RESERVA",
+   "cream",
+   340,
+   300
+  ],
+  [
+   36.6,
+   38.3,
+   "VIDA",
+   "red",
+   620,
+   320
+  ]
+ ],
+ "grids": [
+  [
+   "topic",
+   42.0,
+   46.9,
+   "74",
+   "MÉDIA DE VIDA DO BRASILEIRO",
+   "bars"
+  ],
+  [
+   "topic",
+   48.3,
+   52.9,
+   "55",
+   "MÉDIA DO MILITAR GOIANO"
+  ]
+ ],
+ "wipes": [
+  [
+   19.39,
+   "gold",
+   1
+  ]
+ ],
+ "hits": [
+  [
+   1.14,
+   5
+  ],
+  [
+   9.04,
+   6
+  ],
+  [
+   10.63,
+   5
+  ],
+  [
+   17.03,
+   8
+  ],
+  [
+   20.77,
+   6
+  ],
+  [
+   28.15,
+   5
+  ],
+  [
+   32.09,
+   5
+  ],
+  [
+   36.85,
+   7
+  ],
+  [
+   44.1,
+   6
+  ],
+  [
+   49.92,
+   7
+  ],
+  [
+   53.45,
+   8
+  ]
+ ],
+ "zooms": [
+  [
+   0,
+   2.9,
+   116,
+   540,
+   560
+  ],
+  [
+   3.3,
+   5.0,
+   110,
+   540,
+   560
+  ],
+  [
+   12.0,
+   14.3,
+   114,
+   540,
+   560
+  ],
+  [
+   19.97,
+   22.4,
+   110,
+   540,
+   560
+  ],
+  [
+   25.0,
+   27.4,
+   114,
+   540,
+   560
+  ],
+  [
+   32.0,
+   33.8,
+   110,
+   540,
+   560
+  ],
+  [
+   38.4,
+   41.3,
+   114,
+   540,
+   560
+  ]
+ ],
+ "shake": [
+  [
+   0,
+   2.9,
+   10,
+   7
+  ],
+  [
+   1.14,
+   1.59,
+   14,
+   12
+  ],
+  [
+   9.04,
+   9.49,
+   14,
+   12
+  ],
+  [
+   10.63,
+   11.08,
+   14,
+   12
+  ],
+  [
+   17.03,
+   17.48,
+   14,
+   12
+  ],
+  [
+   20.77,
+   21.22,
+   14,
+   12
+  ],
+  [
+   28.15,
+   28.6,
+   14,
+   12
+  ],
+  [
+   32.09,
+   32.54,
+   14,
+   12
+  ],
+  [
+   36.85,
+   37.3,
+   14,
+   12
+  ],
+  [
+   44.1,
+   44.55,
+   14,
+   12
+  ],
+  [
+   49.92,
+   50.37,
+   14,
+   12
+  ],
+  [
+   53.45,
+   53.9,
+   14,
+   12
+  ]
+ ],
+ "sfxExtra": [
+  [
+   "boom",
+   0.05,
+   0.5
+  ],
+  [
+   "riser",
+   2.9,
+   0.35
+  ],
+  [
+   "whoosh",
+   0.15,
+   0.45
+  ],
+  [
+   "whoosh",
+   2.8,
+   0.45
+  ],
+  [
+   "ding",
+   44.1,
+   0.35
+  ],
+  [
+   "ding",
+   49.92,
+   0.4
+  ],
+  [
+   "whoosh",
+   42.0,
+   0.5
+  ],
+  [
+   "whoosh",
+   48.3,
+   0.5
+  ]
+ ],
+ "cta": [
+  "E PRA VOCÊ,",
+  "PARIDADE É",
+  "PRIVILÉGIO?"
+ ],
+ "ctaMarquee": "PARIDADE  ·  INTEGRALIDADE  ·  MILITAR  ·  PARIDADE  ·  INTEGRALIDADE  ·  MILITAR  ·",
+ "fix": {
+  "integral.": "integralidade",
+  "pulgadores.": "políticos:",
+  "cargo": "carga",
+  "Luís": "Luiz"
+ },
+ "kw": [
+  "PARIDADE",
+  "INTEGRALIDADE",
+  "BENEFÍCIO",
+  "PRIVILEGIADOS",
+  "MILITAR",
+  "MILITARES",
+  "DESASSISTIDO",
+  "DIREITO",
+  "DIREITOS",
+  "LIMITE",
+  "RESERVA",
+  "VIDA",
+  "74",
+  "55",
+  "20",
+  "ANOS",
+  "MENOS",
+  "GOIANO",
+  "PATRIMÔNIO",
+  "GOVERNANTES",
+  "POLÍTICOS",
+  "GARANTIA",
+  "POPULAÇÃO"
+ ],
+ "maskDir": "Recursos/Mascaras/IG01/",
+ "bright": 8,
+ "contrast": 18,
+ "sharpen": 18,
+ "musicDb": -27
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- Telas genéricas (1080x1920) no estilo dos nossos cortes, para a tela de espera e a thumbnail da live. cenas.html?n=1..8 -->
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden}
+  .c{position:absolute;inset:0;display:none;overflow:hidden}
+  .c.on{display:block}
+  .pr{background:#0b0b0b}.br{background:#f4f1ea}.vm{background:#d7261e}
+  .c::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(1100px 1500px at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+  .br::after{background:radial-gradient(1100px 1500px at 50% 45%,transparent 60%,rgba(0,0,0,.18))}
+  .ctx{position:absolute;left:50%;top:150px;transform:translateX(-50%);background:#d7261e;color:#fff;font:900 40px Montserrat,sans-serif;letter-spacing:3px;padding:14px 28px;border-radius:8px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .vm .ctx{background:#0b0b0b}
+  .se{position:absolute;left:0;right:0;text-align:center;font:italic 96px Georgia,serif}
+  .sa{position:absolute;left:0;right:0;text-align:center;font-family:Anton,Impact,sans-serif;line-height:.9;text-transform:uppercase}
+  .pr .se,.vm .se{color:#f4f1ea}.br .se{color:#0b0b0b}
+  .ln{position:absolute;left:-20px;right:-20px;height:12px;background:#d7261e}
+  .vm .ln{background:#f4f1ea}
+  .onda{position:absolute;left:90px;right:90px;bottom:300px;height:360px;display:flex;align-items:center;justify-content:space-between}
+  .onda i{display:block;width:22px;border-radius:12px;background:currentColor;opacity:.9}
+  .card{position:absolute;width:300px;height:400px;border-radius:34px;display:flex;align-items:center;justify-content:center;font:120px Anton,sans-serif;box-shadow:0 20px 40px rgba(0,0,0,.5)}
+  .leg{position:absolute;left:0;right:0;bottom:250px;text-align:center;font:800 54px Montserrat,sans-serif;color:#f4f1ea;text-shadow:0 4px 14px rgba(0,0,0,.8)}
+</style></head><body>
+
+<!-- 1: o segredo é o GANCHO (papel, elipse) -->
+<div class="c br" id="c1"><div class="ctx">CORTES DE PODCAST</div>
+  <div class="se" style="top:420px">o segredo é o</div>
+  <div class="sa" style="top:560px;font-size:300px;color:#d7261e">GANCHO</div>
+  <svg style="position:absolute;left:40px;top:520px" width="1000" height="380"><ellipse cx="500" cy="190" rx="470" ry="165" fill="none" stroke="#0b0b0b" stroke-width="12" transform="rotate(-4 500 190)" stroke-dasharray="3000" stroke-dashoffset="120" stroke-linecap="round"/></svg>
+  <div class="onda" id="o1" style="color:#0b0b0b"></div></div>
+
+<!-- 2: em até 3 SEGUNDOS (preto) -->
+<div class="c pr" id="c2"><div class="ctx">A REGRA DO FEED</div>
+  <div class="se" style="top:420px">você tem só</div>
+  <div class="sa" style="top:560px;font-size:520px;color:#d7261e">3</div>
+  <div class="sa" style="top:1060px;font-size:200px;color:#f4f1ea">SEGUNDOS</div>
+  <div class="ln" style="top:1270px"></div>
+  <div class="leg" style="bottom:380px">para prender quem está rolando</div></div>
+
+<!-- 3: do podcast de 2 horas AO REELS (vermelho) -->
+<div class="c vm" id="c3"><div class="ctx">DO PODCAST AO REELS</div>
+  <div class="se" style="top:420px">2 horas de conversa</div>
+  <div class="sa" style="top:600px;font-size:250px;color:#f4f1ea">60 SEG.</div>
+  <div class="ln" style="top:860px;left:120px;right:120px"></div>
+  <div class="se" style="top:930px">que todo mundo assiste</div>
+  <div class="onda" id="o3" style="color:#0b0b0b"></div></div>
+
+<!-- 4: cartões riscados (preto) -->
+<div class="c pr" id="c4"><div class="ctx">O QUE NÃO PRENDE</div>
+  <div class="se" style="top:400px">corte sem</div>
+  <div class="sa" style="top:530px;font-size:260px;color:#d7261e">EDIÇÃO</div>
+  <div class="card" style="left:60px;top:1000px;background:#f4f1ea;color:#0b0b0b;transform:rotate(-6deg);font-size:84px;opacity:.5">PARADO</div>
+  <div class="card" style="left:390px;top:1050px;background:#f4f1ea;color:#0b0b0b;transform:rotate(3deg);font-size:84px;opacity:.5">LONGO</div>
+  <div class="card" style="left:720px;top:1000px;background:#f4f1ea;color:#0b0b0b;transform:rotate(-2deg);font-size:84px;opacity:.5">SEM GANCHO</div>
+  <div class="ln" style="top:1230px;height:22px;transform:rotate(-7deg)"></div></div>
+
+<!-- 5: algo muda a cada 1,5 SEGUNDO (papel) -->
+<div class="c br" id="c5"><div class="ctx">EDIÇÃO DINÂMICA</div>
+  <div class="se" style="top:420px">algo muda a cada</div>
+  <div class="sa" style="top:560px;font-size:330px;color:#d7261e">1,5 S</div>
+  <div class="ln" style="top:900px;background:#0b0b0b"></div>
+  <div class="onda" id="o5" style="color:#d7261e"></div></div>
+
+<!-- 6: linha do tempo (preto) -->
+<div class="c pr" id="c6"><div class="ctx">O CAMINHO DO CORTE</div>
+  <div class="se" style="top:420px">em uma live só</div>
+  <div class="sa" style="top:540px;font-size:230px;color:#d7261e">DO ZERO</div>
+  <svg style="position:absolute;left:0;top:1000px" width="1080" height="400">
+    <line x1="120" y1="200" x2="960" y2="200" stroke="#f4f1ea" stroke-width="9" stroke-linecap="round"/>
+    <g font-family="Montserrat" font-weight="900" font-size="46" text-anchor="middle">
+      <line x1="120" y1="170" x2="120" y2="230" stroke="#f4f1ea" stroke-width="9"/><text x="150" y="130" fill="#f4f1ea">PODCAST</text>
+      <line x1="540" y1="170" x2="540" y2="230" stroke="#f4f1ea" stroke-width="9"/><text x="540" y="130" fill="#f4f1ea">CORTE</text>
+      <line x1="960" y1="170" x2="960" y2="230" stroke="#d7261e" stroke-width="9"/><text x="920" y="130" fill="#d7261e">VIRAL</text>
+    </g></svg></div>
+
+<!-- 7: quem rola o feed precisa ENTENDER (vermelho) -->
+<div class="c vm" id="c7"><div class="ctx">CONTEXTO</div>
+  <div class="se" style="top:420px">quem rola o feed precisa</div>
+  <div class="sa" style="top:580px;font-size:230px;color:#f4f1ea">ENTENDER</div>
+  <svg style="position:absolute;left:30px;top:540px" width="1020" height="330"><rect x="12" y="12" width="996" height="300" rx="150" fill="none" stroke="#0b0b0b" stroke-width="11"/></svg>
+  <div class="se" style="top:960px">em 1 segundo</div>
+  <div class="onda" id="o7" style="color:#0b0b0b"></div></div>
+
+<!-- 8: assista a IA EDITANDO (preto, legenda de impacto) -->
+<div class="c pr" id="c8"><div class="ctx">● AO VIVO</div>
+  <div class="onda" id="o8" style="color:#d7261e;bottom:900px"></div>
+  <div class="sa" style="top:1180px;font-size:110px;color:#f4f1ea;font-family:Montserrat;font-weight:900">ASSISTA A IA</div>
+  <div class="sa" style="top:1320px;font-size:240px;color:#d7261e">EDITANDO</div></div>
+
+<script>
+  const n = new URLSearchParams(location.search).get('n') || '1';
+  document.getElementById('c' + n).classList.add('on');
+  // ondas de áudio (o podcast) com alturas fixas
+  document.querySelectorAll('.onda').forEach((o, j) => { for (let i = 0; i < 26; i++) { const e = document.createElement('i');
+    e.style.height = (40 + Math.abs(Math.sin(i * 0.9 + j) * 260) * (0.5 + 0.5 * Math.abs(Math.cos(i * 0.37)))) + 'px'; o.appendChild(e); } });
+</script>
+</body></html>
