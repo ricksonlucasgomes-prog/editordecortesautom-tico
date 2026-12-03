@@ -123,6 +123,7 @@ python "D:/Kit Cortes/scripts/<script>.py" <args>
 **1e. `plan_pr.py IG01,IG02,...`:** tira as pausas, quebra nas trocas de câmera e calcula a posição X do rosto em cada plano. Gera `pr_plan.json`. No plano aberto com duas pessoas, o padrão é a pessoa da ESQUERDA. Se quem fala está à direita, ponha no `ep.json`: `"sides": {"IG05": "R"}`.
 
 **1f. Montar no Premiere** (pelo Higgsfield, que conecta no Premiere):
+- antes de tudo, rode `abrir_projeto.py pr`: abre sozinho o .prproj do episódio no Premiere (não faz nada se já estiver aberto). Não peça ao usuário para abrir;
 - crie uma sequência por corte, com nome `IG01 - Título`, em 1080x1920 e 29,97 fps;
 - pegue o id do vídeo do episódio com `pr_list_project_items`;
 - rode `premiere_plano.py IG01 <id>` para gerar `IG01_cutplan.json`;
@@ -139,6 +140,7 @@ Avise o usuário com a lista: corte, assunto e duração. **Pare e espere a apro
 ---
 
 ## PASSO 3 — After, um corte por vez (só o aprovado)
+Antes do primeiro script do After, rode `abrir_projeto.py ae`: abre sozinho o .aep do episódio no After (não faz nada se já estiver aberto). Não peça ao usuário para abrir.
 
 | # | O que fazer | Comando |
 |---|---|---|
@@ -393,6 +395,8 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 - 2026-12-03 — REGRA DO USUARIO: esquecer o desenvolvimento de software (Painel de Cortes, Ponte Kit, ROADMAP, docs/METODO). Voltar a trabalhar SO com os scripts do kit e os atalhos "CONTINUAR EDICAO", aprimorando os scripts aos poucos. Montar no Premiere pelo Higgsfield/Edit Link (deram resultado melhor). Os 8 cortes do #142 com trechos de minutos diferentes juntados foram REPROVADOS ("ficaram muito ruins"): siga SEMPRE o metodo Opus Clip (trecho corrido, comeca na frase-gancho) e mostre os cortes ja montados no Premiere, nunca lista ou player.
 
 - 2026-12-03 — "Preparar pasta de cortes" (clique direito / preparar_pasta.ps1) agora cria tambem os projetos VAZIOS do Premiere (<ep>.prproj) e do After (<aep do ep.json> ou <pasta>.aep) na raiz do episodio, copiados de D:\Kit Cortes\modelos\vazio.prproj e vazio.aep. Nunca sobrescreve projeto que ja existe. Ao escrever o ep.json, use em "aep" o nome do .aep que ja esta na pasta. O video do episodio NAO vem importado: importe no Premiere na montagem (Edit Link import_media). Para refazer o modelo do After: abra o After e rode um jsx com app.newProject() + app.project.save() (o AfterFX.exe -r com o After FECHADO nao roda o script).
+
+- 2026-12-03 — REGRA DO USUARIO: os scripts abrem os projetos sozinhos, não o usuário. `abrir_projeto.py pr` (Premiere, antes de montar) e `abrir_projeto.py ae` (After, antes do gen.py). O PowerShell devolve o título da janela no código de página do Windows: para comparar nomes com acento, ponha [Console]::OutputEncoding = UTF8 no comando.
 
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.

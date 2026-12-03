@@ -1,0 +1,59 @@
+"""abrir_projeto.py pr|ae : abre o projeto do episodio no Premiere (pr = o .prproj da raiz) ou no After (ae = o "aep" do ep.json).
+Rode de dentro de <episodio>/work. Se o projeto ja estiver aberto, nao faz nada. Espera o programa mostrar o projeto (ate 4 min).
+Usado no PASSO 1f (antes de montar no Premiere) e no PASSO 2 (antes do gen.py / broll.py / qa.py no After)."""
+import glob, json, os, subprocess, sys, time
+
+APPS = {'pr': ('Adobe Premiere Pro', 'C:/Program Files/Adobe/Adobe Premiere Pro 20*/Adobe Premiere Pro.exe', 'Premiere'),
+        'ae': ('AfterFX', 'C:/Program Files/Adobe/Adobe After Effects 20*/Support Files/AfterFX.exe', 'After')}
+
+def titulos(proc):
+    """Titulos das janelas do processo (vazio se nao estiver aberto)."""
+    cmd = f"[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Process -Name '{proc}' -ErrorAction SilentlyContinue | ForEach-Object {{ $_.MainWindowTitle }}"
+    r = subprocess.run(['powershell', '-NoProfile', '-Command', cmd], capture_output=True, text=True, encoding='utf-8', errors='ignore')
+    return [t.strip() for t in r.stdout.splitlines() if t.strip()]
+
+def projeto(qual, ep):
+    raiz = ep['epDir'].replace('\\', '/').rstrip('/') + '/'
+    if qual == 'pr':
+        p = sorted(glob.glob(glob.escape(raiz) + '*.prproj'))
+        return p[0] if p else None
+    p = raiz + ep.get('aep', '')
+    return p if ep.get('aep') and os.path.exists(p) else None
+
+def aberto(qual, caminho):
+    nome = os.path.splitext(os.path.basename(caminho))[0].lower()
+    return any(nome in t.lower() for t in titulos(APPS[qual][0]))
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+    qual = (sys.argv[1] if len(sys.argv) > 1 else '').lower()
+    if qual not in APPS:
+        sys.exit('uso: abrir_projeto.py pr|ae')
+    if not os.path.exists('ep.json'):
+        sys.exit('ep.json nao encontrado: rode de dentro de <episodio>/work.')
+    ep = json.load(open('ep.json', encoding='utf-8'))
+    proc, exe_glob, nome_app = APPS[qual]
+    cam = projeto(qual, ep)
+    if not cam:
+        sys.exit(f'Nao achei o projeto do {nome_app} na pasta do episodio (rode o "Preparar pasta de cortes").')
+    if aberto(qual, cam):
+        print(f'{nome_app}: o projeto ja esta aberto ({os.path.basename(cam)}).'); return
+    exes = sorted(glob.glob(exe_glob))
+    if titulos(proc) or not exes:
+        os.startfile(os.path.normpath(cam))          # programa ja aberto: ele mesmo abre o projeto
+    else:
+        subprocess.Popen([exes[-1], os.path.normpath(cam)])
+    print(f'{nome_app}: abrindo {os.path.basename(cam)} ...', flush=True)
+    for _ in range(120):
+        time.sleep(2)
+        if aberto(qual, cam):
+            time.sleep(5)
+            print(f'{nome_app}: projeto aberto.'); return
+    print(f'{nome_app}: o programa nao mostrou o projeto em 4 min. Confira se apareceu alguma janela pedindo resposta.')
+    sys.exit(1)
+
+if __name__ == '__main__':
+    main()
