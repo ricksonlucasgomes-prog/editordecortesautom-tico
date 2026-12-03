@@ -400,12 +400,12 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 - 2026-12-03 — REGRA DO USUARIO: os scripts abrem os projetos sozinhos, não o usuário. `abrir_projeto.py pr` (Premiere, antes de montar) e `abrir_projeto.py ae` (After, antes do gen.py). O PowerShell devolve o título da janela no código de página do Windows: para comparar nomes com acento, ponha [Console]::OutputEncoding = UTF8 no comando.
 
 - 2026-12-03 — METODO OPUS CLIP (estudado a pedido do usuario; fontes: help.opus.pro virality-score e auto-headline, blog opus.pro). Padrao para escolher e montar TODO corte:
-  (1) NOTA em 4 criterios, 0-10 cada (o Opus da 0-99): GANCHO (os 3 primeiros segundos param a rolagem; o algoritmo decide em ~1,5 s; ideia curta e clara: afirmacao forte ou pergunta), FLUIDEZ (segue logico ate um final que satisfaz), VALOR (informacao util ou emocao para o publico do canal), TENDENCIA (assunto quente agora). Ordene pela soma e monte so os melhores. Registre a tabela em work
-otas_candidatos.md.
+  (1) NOTA em 4 criterios, 0-10 cada (o Opus da 0-99): GANCHO (os 3 primeiros segundos param a rolagem; o algoritmo decide em ~1,5 s; ideia curta e clara: afirmacao forte ou pergunta), FLUIDEZ (segue logico ate um final que satisfaz), VALOR (informacao util ou emocao para o publico do canal), TENDENCIA (assunto quente agora). Ordene pela soma e monte so os melhores. Registre a tabela em work\notas_candidatos.md (colunas Total/Gancho/Fluxo/Valor/Tendencia/Abre com).
   (2) CHAMADA NO COMECO (payoff first): copie a frase mais forte do proprio corte (2 a 7 s, ex.: "ele vai ter que morrer primeiro pra ir pra reserva") e ponha como 1o trecho; depois o corte roda inteiro (a frase aparece de novo no lugar dela). Se a 1a frase do corte ja e o gancho (pergunta forte, afirmacao chocante), nao precisa.
   (3) DURACAO-ALVO 30 a 45 s (Reels rende melhor curto; maximo 60 com a tela final). Enxugue o meio: tire explicacao repetida, "entao acredito que...", detalhes que nao mudam a ideia.
   (4) TIRAR VICIOS E PAUSAS: o plan_pr tira as pausas; tire tambem "ne, Luiz", "e...", frases repetidas e gaguejadas quando houver silencio real em volta (rms.py + ouvir.py).
   (5) NO AFTER: frase-titulo de 1 linha no comeco (o "auto headline" do Opus: da o contexto em 1 olhada) e legenda animada com a palavra-chave destacada (80% dos virais tem legenda animada).
+  (6) REFAZER CORTES JA MONTADOS: nao apague as sequencias antigas (o painel bloqueia e o usuario quer comparar). Crie novas "IGxx v3 - <titulo>" com duplicate_sequence da BASE 9x16 (clearContents true), guarde o seqs.json antigo como seqs_v2.json e o pr_plan antigo como pr_plan_v2.json. A chamada repetida no comeco gera clipes repetidos na montagem: e de proposito.
 
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.
