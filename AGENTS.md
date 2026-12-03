@@ -401,7 +401,7 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 
 - 2026-12-03 — REGRA DO USUARIO: "Quando nao for usar o Premiere, feche-o." Salve antes (Edit Link save_project). `abrir_projeto.py ae` ja fecha o Premiere sozinho antes de abrir o After; para fechar a mao: `abrir_projeto.py fechar pr` (fecha como no X, nunca forca).
 
-- 2026-12-03 — REGRA DO USUARIO: toda tarefa em segundo plano (rastrear, transcrever, mascaras, gen, qa...) vem com ESTIMATIVA DE TERMINO em horario ("deve acabar por volta das 11h50"). Ao terminar, anote aqui o tempo real para calibrar as proximas. Tempos medidos: gen.py --run ~4 min (IG01 #142, 43 s); transcrever.py ~25 s para 40 s; rastrear.py ~13 min para 40 s de corte (IG01 #142, com OBS/Broadcast ligados) = ~20 s de espera por segundo de corte.
+- 2026-12-03 — REGRA DO USUARIO: toda tarefa em segundo plano (rastrear, transcrever, mascaras, gen, qa...) vem com ESTIMATIVA DE TERMINO em horario ("deve acabar por volta das 11h50"). Ao terminar, anote aqui o tempo real para calibrar as proximas. Tempos medidos: broll.py ~10 s; qa.py ~1,5 min; gen.py --run ~4-6 min (IG01 #142, 43 s); transcrever.py ~25 s para 40 s; rastrear.py ~13 min para 40 s de corte (IG01 #142, com OBS/Broadcast ligados) = ~20 s de espera por segundo de corte.
 
 - 2026-12-03 — IG01 do #142: o gen.py montou com "legendas 0" porque o IGxx_words.json foi regravado com json.dumps padrao (com espacos) e a leitura so aceitava {"start":60,"end":80,...} colado. gen.py e ep.py agora aceitam os dois jeitos. Ao editar o words.json a mao, grave com separators=(",", ":") e confira a linha "legendas N" do gen.py (N nunca pode ser 0 em corte com fala).
 
