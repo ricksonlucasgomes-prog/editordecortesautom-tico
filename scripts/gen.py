@@ -19,7 +19,7 @@ if not cfg.get('video'):
     cfg['video'] = sorted(glob.glob(EP + 'Rastreados/' + N + ' rastreado - *.mp4'))[-1].replace(chr(92), '/')
 W = []
 for l in open(HERE + N + '_words.json', encoding='utf-8', errors='ignore'):
-    m = re.match(r'\{"start":(\d+),"end":(\d+),"text":"(.*)"\}\s*$', l.strip())
+    m = re.match(r'\{\s*"start":\s*(\d+),\s*"end":\s*(\d+),\s*"text":\s*"(.*)"\s*\}\s*$', l.strip())
     if m and m.group(3).strip(): W.append({'w': cfg.get('fix', {}).get(m.group(3).strip(), m.group(3).strip()), 't': int(m.group(1)) / 1000})
 speech_end = cfg.get('speechEnd') or (W[-1]['t'] + 0.7)
 DUR = round(speech_end + 3.3, 2)

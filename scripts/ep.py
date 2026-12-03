@@ -33,7 +33,7 @@ def whisper(wav, out_json, model):
 def read_words(path, fix=None):
     W = []
     for l in open(path, encoding='utf-8', errors='ignore'):
-        mm = re.match(r'\{"start":(\d+),"end":(\d+),"text":"(.*)"\}\s*$', l.strip())
+        mm = re.match(r'\{\s*"start":\s*(\d+),\s*"end":\s*(\d+),\s*"text":\s*"(.*)"\s*\}\s*$', l.strip())
         if mm and mm.group(3).strip():
             w = mm.group(3).strip()
             W.append({'w': (fix or {}).get(w, w), 't': int(mm.group(1)) / 1000, 'e': int(mm.group(2)) / 1000})
