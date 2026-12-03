@@ -413,7 +413,7 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 - O `gen.py --run` faz backup do projeto aberto, abre o `.aep` do episódio e recria a comp do zero (apaga a anterior com o mesmo nome). Depois dele, rode o `broll.py` de novo.
 - Letras atrás não funcionam bem quando a cabeça está no topo do quadro (sobra pouco espaço).
 - O nome do arquivo de máscara usa o t0 com 2 casas (`mask_08.95.mp4`). O `behind` e o `mascaras.py` precisam do **mesmo** t0.
-- No Edit Link, `delete_sequence` e `remove_from_timeline` costumam ser bloqueados pelo painel. Para limpar uma sequência, use o Higgsfield (`pr_clear_sequence`).
+- No Edit Link, `delete_sequence` e `remove_from_timeline` pedem PERMISSAO ao usuario no painel; sem resposta em ~2 min voltam "blocked_by_panel". Antes de chamar, avise: "clique em Permitir no painel do Edit Link" (2026-12-03: assim apagou as 9 sequencias antigas do #142). Para so limpar uma sequencia, use o Higgsfield (`pr_clear_sequence`).
 - Durações vindas do Premiere estão em 29,97 fps.
 - 2026-12-01 — O usuário não aprova a lista de cortes só lendo: "Para aprovar preciso assistir antes". Monte as sequências no Premiere direto (o passo 2 do FLUXO já é a revisão dele) e só mostre a lista junto com as sequências prontas.
 - 2026-12-01 — Inteligência Ltda: o plano aberto da mesa tem uma faixa de anúncio no rodapé ("Tecnologia e conforto…"). Nesses planos use escala ~250% com y ~1260 (x recalculado para o rosto) para a faixa sair do quadro.
