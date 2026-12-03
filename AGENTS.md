@@ -141,7 +141,7 @@ Avise o usuário com a lista: corte, assunto e duração. **Pare e espere a apro
 ---
 
 ## PASSO 3 — After, um corte por vez (só o aprovado)
-Antes do primeiro script do After, rode `abrir_projeto.py ae`: abre sozinho o .aep do episódio no After (não faz nada se já estiver aberto). Não peça ao usuário para abrir.
+Antes do primeiro script do After: exporte o XML da sequência aprovada (passo a, precisa do Premiere), salve o projeto (save_project) e rode `abrir_projeto.py ae`: ele FECHA o Premiere (regra do usuário) e abre sozinho o .aep do episódio no After (não faz nada se já estiver aberto). Não peça ao usuário para abrir nem fechar.
 
 | # | O que fazer | Comando |
 |---|---|---|
@@ -398,6 +398,8 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 - 2026-12-03 — "Preparar pasta de cortes" (clique direito / preparar_pasta.ps1) agora cria tambem os projetos VAZIOS do Premiere (<ep>.prproj) e do After (<aep do ep.json> ou <pasta>.aep) na raiz do episodio, copiados de D:\Kit Cortes\modelos\vazio.prproj e vazio.aep. Nunca sobrescreve projeto que ja existe. Ao escrever o ep.json, use em "aep" o nome do .aep que ja esta na pasta. O video do episodio NAO vem importado: importe no Premiere na montagem (Edit Link import_media). Para refazer o modelo do After: abra o After e rode um jsx com app.newProject() + app.project.save() (o AfterFX.exe -r com o After FECHADO nao roda o script).
 
 - 2026-12-03 — REGRA DO USUARIO: os scripts abrem os projetos sozinhos, não o usuário. `abrir_projeto.py pr` (Premiere, antes de montar) e `abrir_projeto.py ae` (After, antes do gen.py). O PowerShell devolve o título da janela no código de página do Windows: para comparar nomes com acento, ponha [Console]::OutputEncoding = UTF8 no comando.
+
+- 2026-12-03 — REGRA DO USUARIO: "Quando nao for usar o Premiere, feche-o." Salve antes (Edit Link save_project). `abrir_projeto.py ae` ja fecha o Premiere sozinho antes de abrir o After; para fechar a mao: `abrir_projeto.py fechar pr` (fecha como no X, nunca forca).
 
 - 2026-12-03 — METODO OPUS CLIP (estudado a pedido do usuario; fontes: help.opus.pro virality-score e auto-headline, blog opus.pro). Padrao para escolher e montar TODO corte:
   (1) NOTA em 4 criterios, 0-10 cada (o Opus da 0-99): GANCHO (os 3 primeiros segundos param a rolagem; o algoritmo decide em ~1,5 s; ideia curta e clara: afirmacao forte ou pergunta), FLUIDEZ (segue logico ate um final que satisfaz), VALOR (informacao util ou emocao para o publico do canal), TENDENCIA (assunto quente agora). Ordene pela soma e monte so os melhores. Registre a tabela em work\notas_candidatos.md (colunas Total/Gancho/Fluxo/Valor/Tendencia/Abre com).
