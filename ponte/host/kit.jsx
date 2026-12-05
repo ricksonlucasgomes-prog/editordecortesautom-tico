@@ -137,17 +137,23 @@ function kit_movimento_set(clip, w, h, x, y, escala) {
     return false;
 }
 
-// Cria (ou reaproveita, se ja existir VAZIA) a sequencia "nome" clonando a sequencia modelo (vertical, mesmo fps) e esvaziando.
-function kit_sequencia(projeto, modelo, nome) {
+// Clona a sequencia modelo ou devolve a existente. Com retomar, devolve a ocupada sem tocar nos clipes.
+function kit_sequencia(projeto, modelo, nome, retomar) {
     try {
         if (!kit_projeto_ok(projeto)) return kit_erro('projeto aberto nao e o esperado: ' + app.project.path);
-        var s = kit_seq_por_id(nome), m, antes, i, t, n;
+        var s = kit_seq_por_id(nome), m, antes, i, t, n, iguais;
         if (s) {
+            if (retomar) {
+                iguais = 0;
+                for (i = 0; i < app.project.sequences.numSequences; i++)
+                    if (app.project.sequences[i].name === nome) iguais++;
+                if (iguais > 1) return kit_erro('ha mais de uma sequencia chamada "' + nome + '": confira antes de retomar');
+            }
             n = 0;
             for (i = 0; i < s.videoTracks.numTracks; i++) n += s.videoTracks[i].clips.numItems;
             for (i = 0; i < s.audioTracks.numTracks; i++) n += s.audioTracks[i].clips.numItems;
-            if (n) return kit_erro('a sequencia "' + nome + '" ja existe e tem ' + n + ' clipes: nao monto por cima (use outro nome/versao)');
-            return kit_ok({ id: s.sequenceID, nome: s.name, nova: false });
+            if (n && !retomar) return kit_erro('a sequencia "' + nome + '" ja existe e tem ' + n + ' clipes: nao monto por cima (use outro nome/versao)');
+            return kit_ok({ id: s.sequenceID, nome: s.name, nova: false, clipes: n });
         }
         m = kit_seq_por_id(modelo);
         if (!m) return kit_erro('sequencia modelo nao encontrada: ' + modelo);
@@ -163,7 +169,7 @@ function kit_sequencia(projeto, modelo, nome) {
         s.name = nome;
         for (i = 0; i < s.videoTracks.numTracks; i++) { t = s.videoTracks[i]; while (t.clips.numItems) t.clips[0].remove(false, false); }
         for (i = 0; i < s.audioTracks.numTracks; i++) { t = s.audioTracks[i]; while (t.clips.numItems) t.clips[0].remove(false, false); }
-        return kit_ok({ id: s.sequenceID, nome: s.name, nova: true });
+        return kit_ok({ id: s.sequenceID, nome: s.name, nova: true, clipes: 0 });
     } catch (e) { return kit_erro(e); }
 }
 
@@ -208,6 +214,18 @@ function kit_salvar(projeto) {
         if (!kit_projeto_ok(projeto)) return kit_erro('projeto aberto nao e o esperado: ' + app.project.path);
         app.project.save();
         return kit_ok({ salvo: app.project.path });
+    } catch (e) { return kit_erro(e); }
+}
+
+// Abre a sequencia na linha do tempo (o usuario ja cai no corte para assistir). Nao muda nada no projeto.
+function kit_abrir(projeto, seqId) {
+    try {
+        if (!kit_projeto_ok(projeto)) return kit_erro('projeto aberto nao e o esperado: ' + app.project.path);
+        var s = kit_seq_por_id(seqId);
+        if (!s) return kit_erro('sequencia nao encontrada: ' + seqId);
+        app.project.openSequence(s.sequenceID);
+        app.project.activeSequence = s;
+        return kit_ok({ aberta: s.name, id: s.sequenceID });
     } catch (e) { return kit_erro(e); }
 }
 

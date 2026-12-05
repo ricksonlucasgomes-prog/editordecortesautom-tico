@@ -20,7 +20,10 @@ ETAPAS = ['plano', 'lote', 'montado', 'conferido', 'salvo']
 
 
 def _cortes(path='cortes.json'):
-    return {c[0]: c for c in json.load(open(path, encoding='utf-8'))} if os.path.exists(path) else {}
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding='utf-8') as f:
+        return {c[0]: c for c in json.load(f)}
 
 
 def marca(segs):
@@ -29,8 +32,12 @@ def marca(segs):
     return hashlib.sha1(s.encode()).hexdigest()[:8]
 
 
-def carregar():
-    return json.load(open(ARQ, encoding='utf-8')) if os.path.exists(ARQ) else {}
+def carregar(caminho=None):
+    caminho = caminho or ARQ
+    if not os.path.exists(caminho):
+        return {}
+    with open(caminho, encoding='utf-8') as f:
+        return json.load(f)
 
 
 def salvar(V):
@@ -51,15 +58,23 @@ def marca_atual(n):
 
 def marcar(n, etapa, nota=''):
     """Registra a etapa para a versao ATUAL dos tempos do corte. Chamado pelos scripts e pela IA."""
-    if etapa not in ETAPAS:
-        raise SystemExit(f'etapa desconhecida: {etapa} (use {", ".join(ETAPAS)})')
+    return marcar_etapas(n, [etapa], nota)
+
+
+def marcar_etapas(n, etapas, nota=''):
+    """Grava juntas as etapas concluidas de uma operacao, na ordem do fluxo."""
+    for etapa in etapas:
+        if etapa not in ETAPAS:
+            raise SystemExit(f'etapa desconhecida: {etapa} (use {", ".join(ETAPAS)})')
     m = marca_atual(n)
     if m is None:
         raise SystemExit(f'{n} nao esta no cortes.json')
     V = carregar(); I = info(V, n)
-    for depois in ETAPAS[ETAPAS.index(etapa) + 1:]:      # refazer uma etapa invalida as seguintes (plano novo = montar de novo...)
-        I['etapas'].pop(depois, None)
-    I['etapas'][etapa] = {'marca': m, 'quando': time.strftime('%Y-%m-%d %H:%M'), 'nota': nota}
+    quando = time.strftime('%Y-%m-%d %H:%M')
+    for etapa in etapas:
+        for depois in ETAPAS[ETAPAS.index(etapa) + 1:]:  # refazer uma etapa invalida as seguintes
+            I['etapas'].pop(depois, None)
+        I['etapas'][etapa] = {'marca': m, 'quando': quando, 'nota': nota}
     salvar(V)
     return m
 

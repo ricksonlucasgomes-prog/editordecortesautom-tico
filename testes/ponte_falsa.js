@@ -9,6 +9,7 @@ function clipe(nome, ini, fim, ent, x, y, esc) {
                          1: { matchName: 'AE.ADBE Motion', properties: [{ getValue: function () { return [x, y]; } }, { getValue: function () { return esc; } }] } } };
 }
 var ig01 = { name: 'IG01', sequenceID: 'seq-ig01', timebase: '8467200000', frameSizeHorizontal: 1080, frameSizeVertical: 1920,
+             audioTracks: { numTracks: 0 },
              end: String(254016000000 * 48), videoTracks: { numTracks: 1, 0: { clips: { numItems: 2,
                0: clipe('ep.mp4', 0, 1.29, 7621.05, 0.5, 0.675, 240), 1: clipe('ep.mp4', 1.29, 4.76, 7637.13, 0.42, 0.675, 240) } } } };
 global.app = { version: '27.0.0', project: { name: '#11.prproj', path: 'D:\\ep\\#11.prproj', sequences: { numSequences: 1, 0: ig01 } } };

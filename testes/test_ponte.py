@@ -53,6 +53,14 @@ class Ponte(unittest.TestCase):
         self.assertEqual(c[0]['movimento'], {'x': 540, 'y': 1296, 'escala': 240})
         self.assertAlmostEqual(c[1]['entrada'], 7637.13)
 
+    def test_sequencia_ocupada_so_e_devolvida_quando_pede_retomada(self):
+        projeto = r'D:\ep\#11.prproj'
+        with self.assertRaisesRegex(ponte.PonteErro, 'ja existe e tem 2 clipes'):
+            ponte.chamar('pr', 'kit_sequencia', projeto, 'BASE 9x16', 'IG01')
+        s = ponte.chamar('pr', 'kit_sequencia', projeto, 'BASE 9x16', 'IG01', True)
+        self.assertEqual(s, {'id': 'seq-ig01', 'nome': 'IG01', 'nova': False, 'clipes': 2})
+        self.assertEqual(len(ponte.chamar('pr', 'kit_clipes', 'IG01')['clipes']), 2)
+
     def test_erro_da_biblioteca_vira_excecao_clara(self):
         with self.assertRaisesRegex(ponte.PonteErro, 'sequencia nao encontrada'):
             ponte.chamar('pr', 'kit_clipes', 'IG99')

@@ -5,6 +5,7 @@ TRAVAS: borda que NÃO pode mexer (ex.: entrada escolhida no quadro exato em que
 câmera) vai no ep.json: "travas": [936.19, ...] (segundos do episódio; vale a borda a até 0,01 s). Ela fica como está.
 Cada borda movida é registrada em work/refina.log (de quanto andou) — confira as que andaram mais de 0,2 s com
 conferencia.py emendas e ouvir.py."""
+import argparse
 import json, subprocess, sys, os, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -34,7 +35,12 @@ if __name__ == '__main__':
         sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
-    C = json.load(open('cortes_bruto.json', encoding='utf-8')); log = [f'== refina {time.strftime("%Y-%m-%d %H:%M")}']
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--saida', default='cortes.json')
+    args = parser.parse_args()
+    with open('cortes_bruto.json', encoding='utf-8') as f:
+        C = json.load(f)
+    log = [f'== refina {time.strftime("%Y-%m-%d %H:%M")}']
     for c in C:
         novos = []
         for a, b in c[2]:
@@ -45,7 +51,8 @@ if __name__ == '__main__':
                            f'{"  <- andou muito: conferir" if abs(n - float(t)) > 0.2 else ""}')
             novos.append(par)
         c[2] = novos
-    json.dump(C, open('cortes.json', 'w', encoding='utf-8'), ensure_ascii=False)
+    with open(args.saida, 'w', encoding='utf-8') as f:
+        json.dump(C, f, ensure_ascii=False)
     open('refina.log', 'a', encoding='utf-8').write('\n'.join(log) + '\n')
     for c in C: print(c[0], round(sum(b-a for a, b in c[2]), 1), 's', c[2])
     print('bordas movidas: work/refina.log')

@@ -50,6 +50,17 @@ class Pedido(unittest.TestCase):
     def test_corte_sem_revisao_manda_perguntar(self):
         self.assertIn('pergunte o que mudar', chat.pedido(self.ep, 'IG05'))
 
+    def test_tarefa_explicita_substitui_as_instrucoes_padrao(self):
+        tarefa = 'Selecione os cortes do episódio e grave a proposta.'
+        for corte, revisao in [('', ''), ('IG03', 'revise o fim'), ('IG03', '')]:
+            with self.subTest(corte=corte, revisao=revisao):
+                t = chat.pedido(self.ep, corte, revisao, agente='codex', tarefa=tarefa)
+                self.assertIn(tarefa, t)
+                self.assertIn('PROXIMO PASSO do work\\ESTADO.md:', t)
+                self.assertNotIn('Faca so o PROXIMO PASSO', t)
+                self.assertNotIn('COMO APLICAR UM AJUSTE', t)
+                self.assertNotIn('pergunte o que mudar', t)
+
     def test_tarefa_rodando_aparece(self):
         self.grava('a.json', {'nome': 'transcrever', 'status': 'rodando', 'inicio': time.time()})
         self.grava('b.json', {'nome': 'velha', 'status': 'ok', 'inicio': time.time()})
@@ -73,6 +84,11 @@ class Pedido(unittest.TestCase):
         chat.registrar(self.ep, 'codex', chat.pedido(self.ep, 'IG03', 'sobe o x'))
         linha = chat._ler(os.path.join(self.work, 'DIARIO.md'))
         self.assertIn('Abriu o Codex Desktop com o pedido: sobe o x', linha)
+
+    def test_registrar_tarefa_do_programa_no_diario(self):
+        chat.registrar(self.ep, 'codex', chat.pedido(self.ep, tarefa='Escolha os cortes.'))
+        linha = chat._ler(os.path.join(self.work, 'DIARIO.md'))
+        self.assertIn('Abriu o Codex Desktop para executar a tarefa do programa', linha)
 
 
 if __name__ == '__main__':

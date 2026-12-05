@@ -2,7 +2,7 @@
 montado a partir do estado real: corte e revisao pedidos, versao de cada corte (versao.py), o que esta rodando e o
 PROXIMO PASSO do ESTADO. Usado pelo programa Preparar Cortes e pelo terminal:
 
-  python chat.py claude|codex <pasta do episodio> [--corte IG06] [--pedido "tira a risada"] [--simular]
+  python chat.py claude|codex <pasta do episodio> [--corte IG06] [--pedido "tira a risada"] [--tarefa "..."] [--simular]
     --simular: so mostra o pedido e o link (nao abre nada)
 
 Os links sao feitos pelo modulo unico D:/Kit Cortes/claude_desktop.ps1 (Open-ClaudeDesktop / Open-CodexDesktop).
@@ -90,15 +90,21 @@ COMO_AJUSTAR = (
     "Nunca renderize; nada de download sem permissao; nao apague sequencias antigas.")
 
 
-def pedido(ep, corte='', revisao='', agente='claude'):
+def pedido(ep, corte='', revisao='', agente='claude', tarefa=''):
     ep = os.path.abspath(ep).rstrip('\\/')
     work = os.path.join(ep, 'work')
     est = _ler(os.path.join(work, 'ESTADO.md'), 'utf-8-sig') if os.path.exists(os.path.join(work, 'ESTADO.md')) else ''
     partes = [f"Suas regras de trabalho estao em {KIT}\\claude_papel.md e o manual em {KIT}\\AGENTS.md: leia e siga a risca. "
               f"Episodio: {ep}. Pasta do kit (scripts): {KIT}\\scripts."]
+    if tarefa:
+        partes.append('TAREFA DO PROGRAMA: ' + tarefa)
     if corte:
-        partes.append(f'PEDIDO DO USUARIO para o {corte}: "{revisao}".' if revisao else
-                      f'O usuario quer trabalhar no {corte}: pergunte o que mudar antes de mexer.')
+        if revisao:
+            partes.append(f'PEDIDO DO USUARIO para o {corte}: "{revisao}".')
+        elif tarefa:
+            partes.append(f'Corte indicado: {corte}.')
+        else:
+            partes.append(f'O usuario quer trabalhar no {corte}: pergunte o que mudar antes de mexer.')
     elif revisao:
         partes.append(f'PEDIDO DO USUARIO: "{revisao}".')
     v = situacao_versoes(work)
@@ -110,10 +116,9 @@ def pedido(ep, corte='', revisao='', agente='claude'):
     prox = secao(est, 'PROXIMO PASSO')
     if prox:
         partes.append('PROXIMO PASSO do work\\ESTADO.md: ' + ' '.join(prox.split()))
-    if corte or revisao:
-        partes.append(COMO_AJUSTAR)
-    else:
-        partes.append('Faca so o PROXIMO PASSO, atualize ESTADO e DIARIO e PARE para o usuario aprovar.')
+    if not tarefa:
+        partes.append(COMO_AJUSTAR if corte or revisao else
+                      'Faca so o PROXIMO PASSO, atualize ESTADO e DIARIO e PARE para o usuario aprovar.')
     txt = '\n\n'.join(partes)
     return txt[:MAX]
 
@@ -152,9 +157,15 @@ def registrar(ep, agente, texto):
     d = os.path.join(ep, 'work', 'DIARIO.md')
     if os.path.isdir(os.path.dirname(d)):
         resumo = re.search(r'PEDIDO DO USUARIO[^:]*: "([^"]*)"', texto)
+        if resumo:
+            motivo = 'com o pedido: ' + resumo.group(1)
+        elif re.search(r'^TAREFA DO PROGRAMA: ', texto, re.M):
+            motivo = 'para executar a tarefa do programa'
+        else:
+            motivo = 'para continuar do PROXIMO PASSO'
         with open(d, 'a', encoding='utf-8') as f:
             f.write(f"- {time.strftime('%Y-%m-%d %H:%M')} | (Programa) | Abriu o {'Claude Code' if agente == 'claude' else 'Codex Desktop'}"
-                    f"{' com o pedido: ' + resumo.group(1) if resumo else ' para continuar do PROXIMO PASSO'}. |\n")
+                    f" {motivo}. |\n")
 
 
 if __name__ == '__main__':
@@ -167,11 +178,11 @@ if __name__ == '__main__':
         if k in a:
             i = a.index(k); v = a[i + 1]; del a[i:i + 2]; return v
         return ''
-    corte, rev = opc('--corte'), opc('--pedido'); sim = '--simular' in a
+    corte, rev, tarefa = opc('--corte'), opc('--pedido'), opc('--tarefa'); sim = '--simular' in a
     a = [x for x in a if x != '--simular']
     if len(a) < 2:
         sys.exit(__doc__)
-    t = pedido(a[1], corte, rev, a[0])
+    t = pedido(a[1], corte, rev, a[0], tarefa=tarefa)
     lk = abrir(a[0], a[1], t, sim)
     print(t if sim else f'{a[0]} aberto na pasta do episodio. O pedido JA FOI ENVIADO: acompanhe no app ou pelo celular.')
     print('\nlink:', lk[:300] + ('...' if len(lk) > 300 else ''))

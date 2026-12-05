@@ -2,11 +2,11 @@
 Monta no Premiere PELA PONTE KIT (sem Edit Link e sem sessao de IA) e confere lendo a montagem de volta.
 Rode de dentro de <episodio>/work. Le pr_plan.json, cortes.json e versoes.json (nome "IGxx vN - titulo").
 1. confere que o projeto aberto e o esperado (ep.json "prproj" ou --projeto) — nunca grava em outro projeto;
-2. importa o video do episodio (ou reaproveita o que ja esta no projeto);
-3. cria a sequencia da versao clonando "BASE 9x16" (se ja existir com clipes, PARA: nao duplica);
-4. poe os pedacos em quadros EXATOS (ticks inteiros do fps do video), video e audio juntos, ja enquadrados;
-5. salva o projeto e le de volta: quantidade, continuidade sem buraco, entrada/saida de cada pedaco, audio = video,
-   escala e posicao. So entao grava o id em seqs.json e marca lote/montado/salvo no versao.py.
+2. cria ou reaproveita a sequencia da versao a partir de "BASE 9x16";
+3. se estiver vazia, importa o video e poe os pedacos em quadros EXATOS, video e audio juntos, ja enquadrados;
+   se ja tiver clipes e a montagem nao estiver marcada, confere os clipes existentes para retomar sem duplicar;
+4. le de volta: quantidade, continuidade sem buraco, entrada/saida de cada pedaco, audio = video, escala e posicao.
+   Com a montagem conferida, salva o projeto, grava o id em seqs.json e marca lote/montado/salvo no versao.py.
 Saida: work/conferencia/IGxx_montagem_<marca>.json (o que foi lido de volta)."""
 import json, os, sys, time
 from fractions import Fraction
@@ -62,7 +62,8 @@ def checar_sequencia(s, fps):
 
 
 def montar(n, E, projeto, sufixo='', salvar=True, log=print):
-    C = {c[0]: c for c in json.load(open('cortes.json', encoding='utf-8'))}
+    with open('cortes.json', encoding='utf-8') as f:
+        C = {c[0]: c for c in json.load(f)}
     sit = versao.situacao(n)
     if sit['plano'] == 'velho':
         raise SystemExit(f'{n}: o pr_plan.json e de outros tempos. Rode plan_pr.py {n} antes.')
@@ -71,43 +72,53 @@ def montar(n, E, projeto, sufixo='', salvar=True, log=print):
     if erros_video:
         raise SystemExit(f'{n}: PAREI — ' + '; '.join(erros_video) + '.')
     fps = Fraction(m['fps'])
-    pcs = pedacos(json.load(open('pr_plan.json', encoding='utf-8'))[n], fps)
+    with open('pr_plan.json', encoding='utf-8') as f:
+        pcs = pedacos(json.load(f)[n], fps)
     nome = versao.nome_sequencia(n, C[n][1]) + sufixo
     t0 = time.time()
     foto = {s['id']: (s['nome'], s['clipes_v1']) for s in ponte.chamar('pr', 'kit_info')['sequencias']}
-    item = ponte.chamar('pr', 'kit_importar', projeto, E['src'])
-    seq = ponte.chamar('pr', 'kit_sequencia', projeto, 'BASE 9x16', nome)
+    seq = ponte.chamar('pr', 'kit_sequencia', projeto, 'BASE 9x16', nome, sit['montado'] == '-')
     info = {s['id']: s for s in ponte.chamar('pr', 'kit_info')['sequencias']}
     depois = {i: (s['nome'], s['clipes_v1']) for i, s in info.items()}
     mexidas = [f'{foto[i][0]}' for i in foto if i != seq['id'] and depois.get(i) != foto[i]]
     if mexidas or (seq['nova'] and seq['id'] in foto):
         raise SystemExit(f'{n}: PAREI — outra sequencia mudou ao criar "{nome}": {mexidas}. Nao salvei; confira o projeto.')
-    log(f'{n}: sequencia "{nome}" ({"nova" if seq["nova"] else "vazia reaproveitada"})')
+    retomada = seq['clipes'] > 0
     erros_seq = checar_sequencia(info.get(seq['id']) or {}, fps)
     if erros_seq:
-        raise SystemExit(f'{n}: PAREI antes de montar — ' + '; '.join(erros_seq) + '. Ajuste a sequencia "BASE 9x16" do projeto '
+        motivo = '; '.join(erros_seq)
+        if retomada:
+            raise SystemExit(f'{n}: PAREI — nao da para retomar "{nome}": {motivo}. A sequencia foi preservada.')
+        raise SystemExit(f'{n}: PAREI antes de montar — {motivo}. Ajuste a sequencia "BASE 9x16" do projeto '
                          f'(Sequencia > Configuracoes da sequencia) e rode de novo: a sequencia vazia "{nome}" e reaproveitada.')
-    r = ponte.chamar('pr', 'kit_montar', projeto, seq['id'], item['id'], [fps.numerator, fps.denominator],
-                     [{'fi': fi, 'fo': fo, 'x': pc['x']} for fi, fo, pc in pcs], ESCALA, Y, tempo_s=600)
-    log(f'{n}: {r["clipes"]} pedacos, {r["quadros"]} quadros ({r["quadros"] / float(fps):.2f} s)')
-    if salvar:
-        ponte.chamar('pr', 'kit_salvar', projeto)
+    if retomada:
+        log(f'{n}: conferindo "{nome}" para retomar a montagem')
+    else:
+        log(f'{n}: sequencia "{nome}" ({"nova" if seq["nova"] else "vazia reaproveitada"})')
+        item = ponte.chamar('pr', 'kit_importar', projeto, E['src'])
+        r = ponte.chamar('pr', 'kit_montar', projeto, seq['id'], item['id'], [fps.numerator, fps.denominator],
+                         [{'fi': fi, 'fo': fo, 'x': pc['x']} for fi, fo, pc in pcs], ESCALA, Y, tempo_s=600)
+        log(f'{n}: {r["clipes"]} pedacos, {r["quadros"]} quadros ({r["quadros"] / float(fps):.2f} s)')
     lido = ponte.chamar('pr', 'kit_montagem', seq['id'], fps.numerator, fps.denominator)
     erros = conferir(lido, pcs)
+    salvo = salvar and not erros
+    if salvo:
+        ponte.chamar('pr', 'kit_salvar', projeto)
     m = versao.marca_atual(n)
     os.makedirs('conferencia', exist_ok=True)
-    json.dump({'corte': n, 'sequencia': nome, 'id': seq['id'], 'marca': m, 'projeto': projeto, 'salvo': salvar,
-               'erros': erros, 'lido': lido, 'segundos': round(time.time() - t0, 1)},
-              open(f'conferencia/{n}_montagem_{m}.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    with open(f'conferencia/{n}_montagem_{m}.json', 'w', encoding='utf-8') as f:
+        json.dump({'corte': n, 'sequencia': nome, 'id': seq['id'], 'marca': m, 'projeto': projeto, 'salvo': salvo,
+                   'erros': erros, 'lido': lido, 'segundos': round(time.time() - t0, 1)}, f, ensure_ascii=False, indent=1)
+    if retomada:
+        if erros:
+            motivo = '; '.join(erros)
+            raise SystemExit(f'{n}: PAREI — "{nome}" nao bate com o plano: {motivo}. A sequencia foi preservada.')
+        log(f'{n}: montagem retomada na sequencia existente')
     return seq['id'], nome, erros
 
 
-if __name__ == '__main__':
-    try:
-        sys.stdout.reconfigure(encoding='utf-8')
-    except Exception:
-        pass
-    a = sys.argv[1:]
+def main(argv):
+    a = list(argv)
     def opc(k, padrao=None):
         if k in a:
             i = a.index(k); v = a[i + 1]; del a[i:i + 2]; return v
@@ -129,9 +140,24 @@ if __name__ == '__main__':
         else:
             print(f'{n}: montagem conferida (quadros, audio, enquadramento){" e salva" if salvar else ""}: {nome}')
             if not teste:                       # so o projeto oficial atualiza seqs.json e a versao
-                S = json.load(open('seqs.json', encoding='utf-8')) if os.path.exists('seqs.json') else {}
-                S[n] = sid; json.dump(S, open('seqs.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-                versao.marcar(n, 'lote'); versao.marcar(n, 'montado')
+                S = {}
+                if os.path.exists('seqs.json'):
+                    with open('seqs.json', encoding='utf-8') as f:
+                        S = json.load(f)
+                S[n] = sid
+                with open('seqs.json.tmp', 'w', encoding='utf-8') as f:
+                    json.dump(S, f, ensure_ascii=False, indent=1)
+                os.replace('seqs.json.tmp', 'seqs.json')
+                etapas = ['lote', 'montado']
                 if salvar:
-                    versao.marcar(n, 'salvo')
-    sys.exit(1 if falhou else 0)
+                    etapas.append('salvo')
+                versao.marcar_etapas(n, etapas)
+    return 1 if falhou else 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+    sys.exit(main(sys.argv[1:]))
