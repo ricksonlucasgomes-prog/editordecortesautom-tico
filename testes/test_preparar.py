@@ -52,6 +52,48 @@ class PastaDoEpisodio(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.ep.work, 'work')))
 
 
+class ListaDaIA(unittest.TestCase):
+    """Sondagem 2026-12-05: lista quebrada ficava em 'Aguardando seleção' para sempre e lista errada ia para aprovação."""
+    def setUp(self):
+        self.ep = Episodio()
+        self.addCleanup(self.ep.apaga)
+        self.work = Path(self.ep.work)
+        (self.work / 'ep_words_ok.json').write_text('[]', encoding='utf-8')
+
+    def rodar(self, conteudo):
+        texto = conteudo if isinstance(conteudo, str) else json.dumps(conteudo)
+        (self.work / 'cortes_bruto.json').write_text(texto, encoding='utf-8')
+        def reconhecer(and_, *a):
+            and_.d['duracao'] = 100.0
+            return {}
+        with patch.object(preparar, 'e_reconhecer', side_effect=reconhecer), contextlib.redirect_stdout(io.StringIO()):
+            cod = preparar.preparar(self.ep.ep, {'sem_premiere': True})
+        return cod, json.loads((self.work / 'preparar.json').read_text(encoding='utf-8'))
+
+    def test_lista_com_problema_volta_para_a_ia_dizendo_o_que_corrigir(self):
+        casos = [('[["IG01", "A", [[10, 40]]],]', 'não abre (linha 1'),
+                 ([], 'está vazia'),
+                 ([['IG01', 'A', [[10, 40]]], ['IG01', 'B', [[50, 90]]]], 'IG01 aparece 2 vezes'),
+                 ([['IG01', 'A', [[40, 10]]]], 'IG01: trecho 40-10 termina antes de começar'),
+                 ([['IG01', 'A', [[-5, 30]]]], 'IG01: trecho -5-30 começa antes do 0'),
+                 ([['IG01', 'A', [[90, 160]]]], 'IG01: trecho 90-160 passa do fim do episódio (100 s)'),
+                 ([['IG01', 'A', [['10', '40']]]], 'IG01: os tempos precisam ser números'),
+                 ([['corte1', 'A', [[10, 40]]]], 'corte1: o nome precisa ser IG01, IG02...'),
+                 ([['IG01', [[10, 40]]]], 'item 1: use ["IG01", "Título", [[início, fim], ...]]')]
+        for conteudo, trecho in casos:
+            with self.subTest(trecho=trecho):
+                cod, d = self.rodar(conteudo)
+                self.assertEqual((cod, d['status']), (3, 'aguardando_ia'))
+                self.assertIn('A lista de cortes gravada pela IA tem problema', d['mensagem'])
+                self.assertIn(trecho, d['mensagem'])
+                self.assertIsNone(preparar.bruto(self.ep.work))
+
+    def test_chamada_repetida_no_comeco_e_valida(self):
+        # Método Opus Clip (aprovado): a frase-gancho entra no começo e de novo no lugar dela.
+        cod, d = self.rodar([['IG01', 'Gancho', [[52, 56], [40, 70]]], ['IG02', 'Outro', [[80.5, 99.9]]]])
+        self.assertEqual((cod, d['status']), (3, 'aguardando_aprovacao'))
+
+
 class Preparar(unittest.TestCase):
     def setUp(self):
         self.ep = Episodio()

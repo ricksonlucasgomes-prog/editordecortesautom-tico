@@ -185,11 +185,54 @@ def decidir_lista(work, cortes, decisao):
         diario(work, f"Lista: {', '.join(cortes)} {'liberado(s) para montar' if decisao == 'aprovado' else 'fora da lista'} pelo usuario.")
 
 
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def ler_bruto(work, duracao=None):
+    """(lista, problemas) do work/cortes_bruto.json que a IA grava. Sem arquivo: (None, []).
+    Trechos fora de ordem ou repetidos valem: a chamada do método Opus Clip repete a frase-gancho no começo."""
+    p = os.path.join(work, 'cortes_bruto.json')
+    if not os.path.exists(p):
+        return None, []
+    try:
+        with open(p, encoding='utf-8-sig') as f:
+            B = json.load(f)
+    except ValueError as e:
+        return None, [f'o arquivo não abre (linha {getattr(e, "lineno", "?")}, coluna {getattr(e, "colno", "?")})']
+    except OSError as e:
+        return None, [f'não consegui ler o arquivo ({e})']
+    if not isinstance(B, list) or not B:
+        return None, ['a lista está vazia' if B == [] else 'o arquivo precisa ser uma lista de cortes']
+    problemas, nomes = [], {}
+    for i, c in enumerate(B, 1):
+        if not (isinstance(c, list) and len(c) >= 3 and isinstance(c[0], str) and isinstance(c[2], list) and c[2]):
+            problemas.append(f'item {i}: use ["IG01", "Título", [[início, fim], ...]]'); continue
+        n = c[0]
+        nomes[n] = nomes.get(n, 0) + 1
+        if not re.fullmatch(r'IG\d+', n):
+            problemas.append(f'{n}: o nome precisa ser IG01, IG02...')
+        for t in c[2]:
+            if not (isinstance(t, list) and len(t) == 2 and _num(t[0]) and _num(t[1])):
+                problemas.append(f'{n}: os tempos precisam ser números, como [12.5, 48.0]'); break
+            a, b = t
+            g = lambda x: f'{x:g}'
+            if b <= a:
+                problemas.append(f'{n}: trecho {g(a)}-{g(b)} termina antes de começar')
+            elif a < 0:
+                problemas.append(f'{n}: trecho {g(a)}-{g(b)} começa antes do 0')
+            elif duracao and b > duracao + 0.5:
+                problemas.append(f'{n}: trecho {g(a)}-{g(b)} passa do fim do episódio ({g(round(duracao, 1))} s)')
+    problemas += [f'{n} aparece {k} vezes' for n, k in nomes.items() if k > 1]
+    return (None if problemas else B), problemas
+
+
 def bruto(work):
-    B = ler_json(os.path.join(work, 'cortes_bruto.json'))
-    if not isinstance(B, list) or not all(isinstance(c, list) and len(c) >= 3 and c[2] for c in B):
-        return None
-    return B
+    E = ler_json(os.path.join(work, 'ep.json'), {}) or {}
+    duracao = (E.get('midia') or {}).get('duracao') if isinstance(E, dict) else None
+    if duracao is None:
+        duracao = (ler_json(os.path.join(work, 'preparar.json'), {}) or {}).get('duracao')
+    return ler_bruto(work, duracao if _num(duracao) else None)[0]
 
 
 # ---------- ESTADO e DIARIO ----------
@@ -266,13 +309,19 @@ PEDIDO_SELECAO = (
 
 
 def e_selecao(and_, ep, work, op):
-    B = bruto(work)
+    B, problemas = ler_bruto(work, and_.d.get('duracao'))
     if B:
         and_.etapa('selecao', 'ok', f'{len(B)} cortes propostos'); return B
     msg = 'Aguardando selecao da IA: ela grava a lista de cortes (work\\cortes_bruto.json).'
+    tarefa = PEDIDO_SELECAO
+    if problemas:
+        lista = '; '.join(problemas[:6]) + (f' (e mais {len(problemas) - 6})' if len(problemas) > 6 else '')
+        msg = (f'A lista de cortes gravada pela IA tem problema: {lista}. '
+               'Peça para a IA corrigir work\\cortes_bruto.json e clique em Preparar de novo.')
+        tarefa = f'CORRIJA a lista que voce gravou em work\\cortes_bruto.json. Problemas: {lista}. ' + PEDIDO_SELECAO
     if op.get('chat'):
         import chat
-        lk = chat.abrir(op['chat'], ep, chat.pedido(ep, agente=op['chat'], tarefa=PEDIDO_SELECAO))
+        lk = chat.abrir(op['chat'], ep, chat.pedido(ep, agente=op['chat'], tarefa=tarefa))
         and_.d['chat'] = {'agente': op['chat'], 'quando': time.time()}
         msg += f" O {'Claude Code' if op['chat'] == 'claude' else 'Codex Desktop'} foi aberto e o pedido ja foi enviado."
     raise Parar('aguardando_ia', msg)
