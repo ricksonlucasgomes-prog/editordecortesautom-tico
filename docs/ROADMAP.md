@@ -2,6 +2,8 @@
 Prioridade = o que mais corta tempo de entrega ou sobe a qualidade dos cortes. O usuário decide a ordem; a IA faz um item por vez (ver `docs/METODO.md`).
 O Painel (aba Software) lê este arquivo: fases são títulos `## Fase`, itens são linhas `- [ ]` / `- [x]`, e o tempo estimado vai entre `(~ )`.
 
+Para continuar o Preparar Cortes, leia o [estado da entrega](continuar_codex.md).
+
 ## Fase 0 — Fundação (método Akita) · meta 2026-12-03
 - [x] Painel de progresso de todos os episódios (.exe) (~2 h)
 - [x] Painel vira central: abrir Claude/Codex, aprovar/reprovar, recados, regras, etapas com um clique (~3 h)
@@ -24,6 +26,9 @@ O Painel (aba Software) lê este arquivo: fases são títulos `## Fase`, itens s
 - [x] Lista de cortes proposta no painel: player que toca cada corte do vídeo do episódio (sem render), texto, duração; aprovar/tirar/recado (~1 h)
 - [x] Botões "Continuar no Claude Code" / "Continuar no Codex Desktop" com pedido do estado real (corte, versão, rodando, próximo passo): `scripts/chat.py`, testado ao vivo em 2026-12-05 (~1 h)
 - [x] Reconhecer o episódio (vídeo, fps, áudio, projeto; pergunta e guarda) + perfis de cliente: `midia.py`, `perfis/`, provado também a 29,97 no #142 (decisão 0004) (~2 h)
+- [x] Preparar Cortes por etapas e retomar após interrupção pela linha de comando. Validado no #142 e no Superdotação (decisão 0005).
+- [x] Janela do Preparar Cortes com seleção de pasta e perfil, andamento, aprovação da lista, recados e acesso aos chats (decisão 0006).
+- [ ] Empacotar o Preparar Cortes como `.exe` e testar fora da pasta do código.
 - [ ] Botão "Montar no Premiere os cortes aprovados" (refina → conferir → plan_pr → Ponte) (~2 h)
 - [ ] Botão "Levar ao After" por corte, encadeando XML → reframe → rastrear → transcrever (~2 h)
 - [ ] Ouvir/ver uma emenda no player com ajuste fino da borda (arrastar início/fim) (~2 h)
