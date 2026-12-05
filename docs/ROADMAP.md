@@ -28,7 +28,7 @@ Para continuar o Preparar Cortes, leia o [estado da entrega](continuar_codex.md)
 - [x] Reconhecer o episódio (vídeo, fps, áudio, projeto; pergunta e guarda) + perfis de cliente: `midia.py`, `perfis/`, provado também a 29,97 no #142 (decisão 0004) (~2 h)
 - [x] Preparar Cortes por etapas e retomar após interrupção pela linha de comando. Validado no #142 e no Superdotação (decisão 0005).
 - [x] Janela do Preparar Cortes com seleção de pasta e perfil, andamento, aprovação da lista, recados e acesso aos chats (decisão 0006).
-- [ ] Empacotar o Preparar Cortes como `.exe` e testar fora da pasta do código.
+- [x] Empacotar o Preparar Cortes como `.exe` e testar fora da pasta do código: lançador que abre a janela do kit (decisão 0007).
 - [ ] Botão "Montar no Premiere os cortes aprovados" (refina → conferir → plan_pr → Ponte) (~2 h)
 - [ ] Botão "Levar ao After" por corte, encadeando XML → reframe → rastrear → transcrever (~2 h)
 - [ ] Ouvir/ver uma emenda no player com ajuste fino da borda (arrastar início/fim) (~2 h)
