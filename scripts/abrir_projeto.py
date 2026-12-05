@@ -1,4 +1,4 @@
-"""abrir_projeto.py pr|ae : abre o projeto do episodio no Premiere (pr = o .prproj da raiz) ou no After (ae = o "aep" do ep.json).
+"""abrir_projeto.py pr|ae : abre o projeto do episodio no Premiere (pr = o "prproj" do ep.json; sem ele, o unico .prproj da raiz) ou no After (ae = o "aep" do ep.json).
 Rode de dentro de <episodio>/work. Se o projeto ja estiver aberto, nao faz nada. Espera o programa mostrar o projeto (ate 4 min).
 Usado no PASSO 1f (antes de montar no Premiere) e no PASSO 3 (antes do gen.py / broll.py / qa.py no After).
 REGRA DO USUARIO: programa que nao vai ser usado fica FECHADO. Por isso "ae" fecha o Premiere antes de abrir o After.
@@ -16,12 +16,35 @@ def titulos(proc):
     return [t.strip() for t in r.stdout.splitlines() if t.strip()]
 
 def projeto(qual, ep):
+    """Caminho do projeto. Premiere: o "prproj" do ep.json. Sem ele, so se houver UM .prproj na raiz (e ele e gravado no
+    ep.json, para uma copia/segunda versao guardada depois na raiz nunca trocar o projeto que abre). Com varios: para e pede."""
     raiz = ep['epDir'].replace('\\', '/').rstrip('/') + '/'
     if qual == 'pr':
+        if ep.get('prproj'):
+            p = raiz + ep['prproj']
+            if not os.path.exists(p):
+                sys.exit(f'O ep.json manda abrir "{ep["prproj"]}", mas esse arquivo nao esta na pasta do episodio.')
+            return p
         p = sorted(glob.glob(glob.escape(raiz) + '*.prproj'))
+        if len(p) > 1:
+            sys.exit('Ha mais de um projeto do Premiere na pasta do episodio:\n  ' + '\n  '.join(os.path.basename(x) for x in p)
+                     + '\nPonha no work/ep.json qual e o certo: "prproj": "<nome>.prproj".')
+        if p:
+            fixar_prproj(os.path.basename(p[0]))
         return p[0] if p else None
     p = raiz + ep.get('aep', '')
     return p if ep.get('aep') and os.path.exists(p) else None
+
+def fixar_prproj(nome):
+    """Grava "prproj" no ep.json (mantendo o resto do arquivo)."""
+    try:
+        e = json.load(open('ep.json', encoding='utf-8'))
+        if not e.get('prproj'):
+            e['prproj'] = nome
+            json.dump(e, open('ep.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            print(f'ep.json: "prproj" fixado em {nome}')
+    except Exception as x:
+        print('aviso: nao consegui gravar "prproj" no ep.json:', x)
 
 def aberto(qual, caminho):
     nome = os.path.splitext(os.path.basename(caminho))[0].lower()

@@ -8,6 +8,7 @@ E = ep.load()
 wav = E['work'] + 'ep_16k.wav'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', E['src'], '-vn', '-ac', '1', '-ar', '16000', '-af', 'apad=pad_dur=2', wav], check=True)
 ep.whisper('ep_16k.wav', 'ep_words.json', E['whisperModel'])
+print("transcricao normalizada:", ep.normalizar(E["work"] + "ep_words.json"))  # bruto fica; _ok.json abre em qualquer leitor
 W = ep.read_words(E['work'] + 'ep_words.json')
 blocks = {}
 for w in W: blocks.setdefault(int(w['t'] // 20), []).append(w['w'])

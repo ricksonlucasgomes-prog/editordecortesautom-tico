@@ -1,5 +1,7 @@
 """ouvir.py a:b ... -> transcreve cada trecho do episódio (frases, sem max_len) para conferir emendas"""
 import sys,subprocess,json,os,re
+try: sys.stdout.reconfigure(encoding="utf-8")
+except Exception: pass
 sys.path.insert(0,'D:/Kit Cortes/scripts'); import ep
 E=ep.load()
 for k,r in enumerate(sys.argv[1:]):

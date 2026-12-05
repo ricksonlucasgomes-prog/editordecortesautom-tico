@@ -2,7 +2,12 @@
 
 Instruções para quem for editar (IA ou pessoa). O usuário edita cortes **verticais 9:16, de até 60 s**, para Reels e TikTok, a partir de podcasts (principalmente o **Podcast Assego / Pautas Militares**). Siga **à risca** este fluxo, as regras e o estilo. Tudo o que é visual já está nos scripts de `scripts/`: com os mesmos scripts e a mesma cfg, o resultado é o mesmo. Sua parte é **editorial**: escolher os trechos, escrever a cfg e escolher os B-rolls.
 
-> **Desenvolvimento do SOFTWARE do kit** (painel, scripts, ponte Adobe): siga `docs/METODO.md` (método Fabio Akita, regra do usuário), `docs/ARQUITETURA.md` e `docs/ROADMAP.md`. Um item por vez, teste primeiro, `python testes/ci.py` verde e commit pequeno. Pode ser aberto pela aba **Software** do Painel de Cortes.
+> **Desenvolvimento do SOFTWARE do kit** (painel, scripts, ponte Adobe): siga `docs/METODO.md` (método Fabio Akita, regra do usuário), `docs/ARQUITETURA.md` e `docs/ROADMAP.md`. Um item por vez, teste primeiro, `python testes/ci.py` verde e commit pequeno. (O Painel de Cortes foi desinstalado: ver o aviso abaixo.)
+
+> **AVISOS ATUAIS (leia antes de tudo)**
+> - **Painel de Cortes DESINSTALADO** (2026-12-05, regra do usuário). Tudo o que este manual diz sobre o Painel (botões, Aprovar/Reprovar, tarefa.py pelo painel, aba Software) está OBSOLETO e fica só como histórico. Trabalhe com os scripts do kit e os atalhos "CONTINUAR EDICAO". Se existir `work\RECADOS.md`, leia mesmo assim.
+> - **O fps vem do vídeo e da sequência**, nunca de um número fixo: confira com ffprobe (29,97, 30, 60...). O `el_montar.py` já lê do vídeo. Onde este manual citar 29,97, é só exemplo.
+> - **Versão de cada corte** (`versao.py`, desde 2026-12-05): só diga ao usuário que um corte está pronto para assistir quando `versao.py status` mostrar **PRONTO PARA ASSISTIR** (plano, lote, montado, conferido e salvo da MESMA versão dos tempos). Ver 1h.
 
 ## Como falar com o usuário
 - Sempre em **português do Brasil**, com respostas **curtas** e sem termos técnicos (nada de "JSON", "script", "MCP"). Fale em sequência, clipe, comp, legenda.
@@ -29,7 +34,7 @@ Instruções para quem for editar (IA ou pessoa). O usuário edita cortes **vert
 Estrutura de pastas do episódio (exemplo `D:\Podcast assego\#141\`):
 ```
 #141\
-  VIDEO-DO-EPISODIO.mp4      vídeo 1920x1080 29,97 fps
+  VIDEO-DO-EPISODIO.mp4      vídeo 1920x1080 (fps do próprio vídeo: 29,97, 30, 60...)
   #141.prproj                Premiere (o usuário abre)
   Assego 141.aep             After (os scripts criam/abrem)
   work\                      ← TODOS os scripts rodam daqui
@@ -97,7 +102,7 @@ O lançador (`editar_cortes.ps1`, usado pelos .bat) ainda faz, antes de abrir a 
   - O `editar_cortes.ps1` agora abre o Painel de Cortes (8766) em vez do painel antigo (8765).
 - **Lembrete automático (só Claude)**: `--settings claude_settings.json` liga o gancho `hooks\lembrete_estado.py`. Se algum arquivo de `work\` mudou depois do ESTADO, o Claude é barrado UMA vez ao parar e precisa atualizar ESTADO e DIÁRIO. O Codex não tem isso: atualize por conta própria.
 
-`ep.json`: `epDir`, `source` (nome do vídeo), `aep`, `renderDir`, `ep`, `brandLine` (rodapé da tela final), `palette`, `fonts` e `sides` (ver o passo 1e).
+`ep.json`: `epDir`, `source` (nome do vídeo), `prproj` (o projeto do Premiere que abre: com ele, uma cópia guardada na raiz nunca troca o projeto), `aep`, `travas` (bordas que o refina não pode mover, ver 1c), `renderDir`, `ep`, `brandLine` (rodapé da tela final), `palette`, `fonts` e `sides` (ver o passo 1e).
 
 Requisitos: Python 3 com `numpy`, `pillow` e `rembg`; `ffmpeg` com o filtro whisper e o modelo `ggml-medium.bin` (caminho em `ep.json` → `whisperModel`); After Effects aberto; Git Bash para o `run_jsx.sh`. Fontes: Anton, Montserrat e Bahnschrift.
 
@@ -111,21 +116,26 @@ python "D:/Kit Cortes/scripts/<script>.py" <args>
 
 ## PASSO 1 — Premiere
 
-**1a. Transcrever o episódio:** `transcrever_ep.py` (demorado, rode em segundo plano). Gera `ep_t20.txt` (texto em blocos de 20 s, para ler) e `ep_words.json`.
+**1a. Transcrever o episódio:** `transcrever_ep.py` (demorado, rode em segundo plano). Gera `ep_t20.txt` (texto em blocos de 20 s, para ler), `ep_words.json` (bruto, fica como está) e `ep_words_ok.json` (normalizado). O whisper grava aspas de citação sem escape e ~0,6% das linhas viram JSON inválido: **leia transcrição SEMPRE por `ep.read_words`** (o leitor único do kit, que recupera essas linhas e tira as aspas soltas), nunca com um leitor próprio.
 
 **1b. Escolher os cortes.** As regras ficam mais abaixo. Escreva `work\cortes_bruto.json`:
 `[["IG01", "Título curto do assunto", [[t0, t1], [t0, t1], ...]], ...]`, com os tempos em segundos do episódio. Pode juntar trechos de partes diferentes, desde que a ideia tenha início, meio e fim. Veja `exemplos\cortes.json`.
 
-**1c. `refina.py`:** move cada borda para o silêncio real mais próximo (±0,35 s) e gera `cortes.json`. **Nunca corte pelo tempo de palavra do whisper.**
+**1c. `refina.py`:** move cada borda para o silêncio real mais próximo (±0,35 s) e gera `cortes.json`. **Nunca corte pelo tempo de palavra do whisper.** Cada borda movida vai para `work\refina.log` com o quanto andou; as marcadas "andou muito" (> 0,2 s) às vezes voltam para dentro da palavra que você quis tirar ("porque o", "Então"): confira com `conferencia.py emendas` e `ouvir.py`. Borda escolhida no quadro exato (QR/propaganda sumindo, troca de câmera) vai em `ep.json` → `"travas": [936.19]` e o refina não mexe nela.
 
 **1d. `conferir.py IG01,IG02,...`:** junta os trechos e transcreve. **Leia o texto de cada corte.** Não pode sobrar resto de pergunta do apresentador, palavra comida, "Então…" solto no começo ou frase cortada no fim. Se tiver, ajuste `cortes_bruto.json` → 1c → 1d.
+Para escolher e conferir bordas use **`conferencia.py`** (ferramenta única do kit; não crie rms.py/pal.py locais):
+- `conferencia.py palavras a:b` — palavras do trecho (inclui a que começou antes e ainda está sendo falada, com `<`);
+- `conferencia.py medir a:b` — volume a cada 20 ms (silêncio real < ~500-600);
+- `conferencia.py silencios a:b` — pausas com início, fim, duração, meio e mínimo;
+- `conferencia.py emendas [IGxx] [--plano] [--salvar]` — todas as entradas/saídas: volume antes e depois separados, tempo no episódio e no corte, palavras vizinhas. `!!` borda em voz, `!` borda em som baixo. O volume só diz ONDE ouvir; quem decide é o `ouvir.py` no trecho. Funciona mesmo depois de apagar o `ep_16k.wav` (extrai do vídeo).
 
-**1e. `plan_pr.py IG01,IG02,...`:** tira as pausas, quebra nas trocas de câmera e calcula a posição X do rosto em cada plano. Gera `pr_plan.json`. No plano aberto com duas pessoas, o padrão é a pessoa da ESQUERDA. Se quem fala está à direita, ponha no `ep.json`: `"sides": {"IG05": "R"}`.
+**1e. `plan_pr.py IG01,IG02,...`:** tira as pausas, quebra nas trocas de câmera e calcula a posição X do rosto em cada plano. Gera `pr_plan.json`. No plano aberto com duas pessoas, o padrão é a pessoa da ESQUERDA. Se quem fala está à direita, ponha no `ep.json`: `"sides": {"IG05": "R"}`. Planos em que a pessoa não foi achada com certeza saem com `"conf": "baixa"` e o script lista os trechos no fim: olhe esses com `see_frames` depois de montar. Marca a etapa "plano" no `versao.py`.
 
 **1f. Montar no Premiere** (pelo Higgsfield, que conecta no Premiere):
-- antes de tudo, rode `abrir_projeto.py pr`: abre sozinho o .prproj do episódio no Premiere (não faz nada se já estiver aberto). Não peça ao usuário para abrir;
-- caminho mais usado (só Edit Link): import_media → create_sequence_from_clips ("BASE 9x16") → set_sequence_settings 1080x1920 → duplicate_sequence clearContents=true para cada IG (guarde os ids em work\seqs.json) → `el_montar.py <id do vídeo> IG01 IG02 ...` (gera el_batch_IGxx.json em quadros exatos do fps do vídeo) → add_to_timeline_batch → `el_tf.py [--escala 178] IG01=ids,...` (el_tf.json) → set_clip_properties_batch;
-- crie uma sequência por corte, com nome `IG01 - Título`, em 1080x1920 e 29,97 fps;
+- antes de tudo, rode `abrir_projeto.py pr`: abre sozinho o projeto do `ep.json` → `prproj` no Premiere (sem a chave, o único .prproj da raiz, e grava a chave; com vários, para e pede). Não faz nada se já estiver aberto. Não peça ao usuário para abrir;
+- caminho mais usado (só Edit Link): import_media → create_sequence_from_clips ("BASE 9x16") → set_sequence_settings 1080x1920 → duplicate_sequence clearContents=true para cada IG (guarde os ids em work\seqs.json) → `el_montar.py <id do vídeo> IG01 IG02 ...` (gera el_batch_IGxx.json em quadros exatos do fps do vídeo; PARA se o pr_plan for de outros tempos ou se o corte já foi montado nesta versão — montar de novo na mesma sequência duplica clipes; `--forcar` só com sequência vazia nova) → add_to_timeline_batch → `el_tf.py [--escala 178] IG01=ids,...` (el_tf.json) → set_clip_properties_batch;
+- crie uma sequência por corte, com nome `IG01 - Título` (versão 2 em diante: `IG01 v2 - Título`), em 1080x1920 e no fps do vídeo;
 - pegue o id do vídeo do episódio com `pr_list_project_items`;
 - rode `premiere_plano.py IG01 <id>` para gerar `IG01_cutplan.json`;
 - envie `pr_set_active_sequence` → `pr_clear_sequence` → `pr_apply_cut_plan` com o plano.
@@ -135,6 +145,13 @@ python "D:/Kit Cortes/scripts/<script>.py" <args>
 - rode `premiere_enquadrar.py IG01=<1º id> IG02=<1º id> ...` para gerar `batch_tf.json`;
 - envie `set_clip_properties_batch`;
 - confira 2 quadros por corte com `see_frames`.
+
+**1h. Conferir a MONTAGEM (o que o usuário vai ver) e marcar a versão:**
+- `list_sequence_tracks`: quantidade de clipes = a que o el_montar mostrou, escala 178 (ou a escolhida), sem buraco → `versao.py marcar IGxx montado`;
+- `conferir.py IGxx --montado`: transcreve por frase os pedaços do pr_plan exatamente como foram para a sequência e ouve CADA emenda sozinha → `work\conferencia\IGxx_montado_<marca>.txt` (1ª frase, última frase, emendas). A conferência do 1d (antes do plan_pr) julga a seleção; esta julga a montagem;
+- `transcribe_sequence` da sequência salva + `see_frames` no começo, nos planos do apresentador, nos `conf baixa` e no fim → `versao.py marcar IGxx conferido`;
+- `save_project` → `versao.py marcar IGxx salvo`;
+- cole `versao.py status --md` no ESTADO. Só escreva "Aguardando o usuário assistir" para cortes **PRONTO PARA ASSISTIR**; se parar antes, o status diz exatamente o que falta em cada corte.
 
 Avise o usuário com a lista: corte, assunto e duração. **Pare e espere a aprovação.**
 
@@ -267,6 +284,7 @@ Base: tutorial "Como editar cortes de podcast no After" (Shadow), mais os grids 
   - largura ≥ ~1000 px → `"split"`: foto em cima, barra na cor de destaque, pessoa embaixo;
   - menor que isso → não use em `full` nem em `split`. No máximo card pequeno, ou peça ao usuário uma foto melhor.
 - Nunca amplie mais que ~1,1x. Nunca recorte objeto (PNG) de foto pequena.
+- **Nunca reaproveite** foto ou vídeo usado em episódio anterior (regra do usuário, 2026-12-03): busque B-roll novo para cada episódio.
 - **Fontes livres:** Wikimedia Commons, Agência Brasil (CC BY), Câmara e Senado (Flickr CC BY) e Pexels (só para coisas, nunca para militares). Se não houver nada bom, peça ao usuário. Ele salva em `<episódio>\Brolls` ou `Recursos\Broll`.
 
 ---
@@ -401,7 +419,7 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 
 - 2026-12-03 — REGRA DO USUARIO: "Quando nao for usar o Premiere, feche-o." Salve antes (Edit Link save_project). `abrir_projeto.py ae` ja fecha o Premiere sozinho antes de abrir o After; para fechar a mao: `abrir_projeto.py fechar pr` (fecha como no X, nunca forca).
 
-- 2026-12-03 — REGRA DO USUARIO: toda tarefa em segundo plano (rastrear, transcrever, mascaras, gen, qa...) vem com ESTIMATIVA DE TERMINO em horario ("deve acabar por volta das 11h50"). Ao terminar, anote aqui o tempo real para calibrar as proximas. Tempos medidos: broll.py ~10 s; qa.py ~1,5 min; gen.py --run ~4-6 min (IG01 #142, 43 s); transcrever.py ~25 s para 40 s; rastrear.py ~13 min para 40 s de corte (IG01 #142, com OBS/Broadcast ligados) = ~20 s de espera por segundo de corte.
+- 2026-12-03 — REGRA DO USUARIO: toda tarefa em segundo plano (rastrear, transcrever, mascaras, gen, qa...) vem com ESTIMATIVA DE TERMINO em horario ("deve acabar por volta das 11h50"). Ao terminar, anote aqui o tempo real para calibrar as proximas. Tempos medidos: broll.py ~10 s; qa.py ~1,5 min; gen.py --run ~4-6 min (IG01 #142, 43 s); transcrever.py ~25 s para 40 s; rastrear.py ~13 min para 40 s de corte (IG01 #142, com OBS/Broadcast ligados) = ~20 s de espera por segundo de corte; sem a placa ocupada, 4 min para 28 s (IG02 #142, ~9 s por segundo). gen.py --run ~2 min para 31 s (IG02 #142).
 
 - 2026-12-03 — IG01 do #142: o gen.py montou com "legendas 0" porque o IGxx_words.json foi regravado com json.dumps padrao (com espacos) e a leitura so aceitava {"start":60,"end":80,...} colado. gen.py e ep.py agora aceitam os dois jeitos. Ao editar o words.json a mao, grave com separators=(",", ":") e confira a linha "legendas N" do gen.py (N nunca pode ser 0 em corte com fala).
 
@@ -413,8 +431,18 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
   (3) DURACAO-ALVO 30 a 45 s (Reels rende melhor curto; maximo 60 com a tela final). Enxugue o meio: tire explicacao repetida, "entao acredito que...", detalhes que nao mudam a ideia.
   (4) TIRAR VICIOS E PAUSAS: o plan_pr tira as pausas; tire tambem "ne, Luiz", "e...", frases repetidas e gaguejadas quando houver silencio real em volta (rms.py + ouvir.py).
   (5) NO AFTER: frase-titulo de 1 linha no comeco (o "auto headline" do Opus: da o contexto em 1 olhada) e legenda animada com a palavra-chave destacada (80% dos virais tem legenda animada).
-  (6) REFAZER CORTES JA MONTADOS: nao apague as sequencias antigas (o painel bloqueia e o usuario quer comparar). Crie novas "IGxx v3 - <titulo>" com duplicate_sequence da BASE 9x16 (clearContents true), guarde o seqs.json antigo como seqs_v2.json e o pr_plan antigo como pr_plan_v2.json. A chamada repetida no comeco gera clipes repetidos na montagem: e de proposito.
+  (6) REFAZER CORTES JA MONTADOS: nao apague as sequencias antigas (o usuario quer comparar). ANTES de mudar os tempos rode `versao.py nova IGxx` (guarda tempos, plano, id da sequencia e etapas em work\versoes\IGxx_vN.json e passa para a proxima versao). Crie a sequencia "IGxx vN - <titulo>" com duplicate_sequence da BASE 9x16 (clearContents true) e ponha o id novo no seqs.json. A chamada repetida no comeco gera clipes repetidos na montagem: e de proposito.
 - 2026-12-03 — APROVADO PELO USUARIO: os 9 cortes v3 do #142 (metodo Opus Clip acima) foram aprovados: "E esse padrao que eu quero daqui pra frente." Use SEMPRE esse metodo. Unica correcao dele (IG01): tirou a chamada do comeco ("so tem um tipo de gente que nao gosta de policia", 2,6 s, dita RINDO). No IG04 a chamada tambem repete o final e ele manteve. Regra: a chamada tem que ser dita com firmeza e entendida sozinha; frase dita rindo ou em tom de piada nao serve de chamada (abra direto no trecho).
+
+- 2026-12-05 — Superdotação (Sem Groselha #421): transcrever_ep.py de um episódio de 3 h (10780 s) levou 26 min 49 s (~6,7x), com OBS e NVIDIA Broadcast ligados. Dá para ler a transcrição PARCIAL enquanto roda (o ep_words.json cresce em tempo real) e já ir anotando candidatos. O canal põe propaganda do curso do convidado com QR code (câmera frontal) 3 vezes no episódio, e a volta da propaganda é um corte seco de câmera: confira com quadros a cada 0,5 s onde o QR some antes de fixar a borda.
+- 2026-12-05 — Superdotação: tempos de referência com OBS ligado: plan_pr.py ~50 s por corte (10 cortes = 8 min 31 s); conferir.py ~2,5 min para 10 cortes. Montagem pelo Edit Link de 10 cortes (127 clipes) + enquadramento num set_clip_properties_batch só (126 itens) funcionou de primeira. Nem todo x fora do normal é erro: o plan_pr acerta o rosto do apresentador mesmo com x entre -190 e 260 (escala 178); confira só com see_frames antes de mexer.
+- 2026-12-03 — IG02 do #142: a legenda de impacto (dyn.imp) se ajusta a 980 px, mas com a camera viva em zoom a 2a linha longa ("ANTES DA RESERVA", 16 letras) chegou a 18 px das bordas. Na 2a linha use ate ~12 letras (ex.: "PRIMEIRO") e meca no quadro grande (motion/qa/IGxx_*/fNN.png).
+
+- 2026-12-03 — REGRA DO USUARIO: "Nao use fotos ja usadas em episodios anteriores." Todo B-roll de um episodio tem de ser NOVO (buscado para ele, com permissao). Nunca copie fotos/videos de Recursos\Broll ou Brolls de outro episodio. Dentro do mesmo episodio, tambem nao repita a foto de outro corte.
+
+- 2026-12-05 — REGRA DO USUARIO: o programa "Painel de Cortes" foi DESINSTALADO (apagados o .exe e o atalho da area de trabalho; o editar_cortes.ps1 nao abre mais o painel) e a ideia de desenvolver esse software esta parada "por enquanto". Tudo o que este manual diz sobre o Painel (botoes, Aprovar/Reprovar, RECADOS pelo painel, tarefa.py pelo painel) esta OBSOLETO: trabalhe so com os scripts do kit e os atalhos "CONTINUAR EDICAO". O codigo ficou guardado em painel\ (nao apague). Se ainda existir work\RECADOS.md num episodio, leia mesmo assim.
+
+- 2026-12-05 — Auditoria do episodio Superdotacao (pedido do usuario: "faca as melhorias do Kit"). O que deu errado e o que o kit faz agora: (1) durante uma revisao os tempos, o plano, as sequencias e o ESTADO apontavam para versoes diferentes — aprovar a sequencia errada e aprovar OUTRO corte (IG03 v1 40,2 s x v2 30,8 s): agora `versao.py` amarra cada etapa a marca dos tempos e o el_montar/conferir param com plano velho; (2) os IGxx_chk.txt eram de ANTES do plan_pr e de outra versao e pareciam validar a nova: agora `conferir.py --montado` grava `conferencia\IGxx_montado_<marca>.txt`; (3) 4 scripts locais (pal/rms/silencios/bordas) viraram `conferencia.py` no kit — a borda de entrada colada no comeco da fala aparece com `!`/`!!`: ouvir sempre (no Superdotacao, IG05/IG07/IG09/IG10 tinham `!!` e estavam certos ao ouvido); (4) `ep_words.json` tinha 172 linhas invalidas por aspas: leitor unico `ep.read_words` + `ep_words_ok.json`; (5) o reconhecedor por PALAVRA inventa fim no silencio ("Tchau, tchau" no lugar de "sabe?"): para conferir montagem use frase (`conferir.py --montado`, `ouvir.py`); (6) `abrir_projeto.py` pegava o 1o .prproj em ordem alfabetica: agora `ep.json` → `prproj`; (7) quando a IA ajusta um clipe direto no Premiere (trim/overwrite), atualize o pedaco no pr_plan.json para o plano continuar igual ao que esta montado (IG07: 8805.28 → 8805.675).
 
 ## Armadilhas já conhecidas
 - O After grava os PNG do QA em segundo plano. O `qa.py` já espera por eles.
@@ -423,7 +451,7 @@ Toda vez que o usuário corrigir, reprovar ou elogiar algo, registre aqui **na h
 - Letras atrás não funcionam bem quando a cabeça está no topo do quadro (sobra pouco espaço).
 - O nome do arquivo de máscara usa o t0 com 2 casas (`mask_08.95.mp4`). O `behind` e o `mascaras.py` precisam do **mesmo** t0.
 - No Edit Link, `delete_sequence` e `remove_from_timeline` pedem PERMISSAO ao usuario no painel; sem resposta em ~2 min voltam "blocked_by_panel". Antes de chamar, avise: "clique em Permitir no painel do Edit Link" (2026-12-03: assim apagou as 9 sequencias antigas do #142). Para so limpar uma sequencia, use o Higgsfield (`pr_clear_sequence`).
-- Durações vindas do Premiere estão em 29,97 fps.
+- Durações vindas do Premiere estão no fps da sequência (o do vídeo: 29,97, 30, 60...).
 - 2026-12-01 — O usuário não aprova a lista de cortes só lendo: "Para aprovar preciso assistir antes". Monte as sequências no Premiere direto (o passo 2 do FLUXO já é a revisão dele) e só mostre a lista junto com as sequências prontas.
 - 2026-12-01 — Inteligência Ltda: o plano aberto da mesa tem uma faixa de anúncio no rodapé ("Tecnologia e conforto…"). Nesses planos use escala ~250% com y ~1260 (x recalculado para o rosto) para a faixa sair do quadro.
 - 2026-12-01 — Os 10 cortes do #1989 (Ciberinsegurança) foram REPROVADOS ("ficaram todos ruins") e o usuário apagou as sequências. Ele pediu para refazer "se inspirando no Opus Clip". Regras novas para escolher os cortes:

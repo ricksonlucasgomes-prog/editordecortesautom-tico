@@ -1,18 +1,14 @@
-"""palavras.py a:b [a:b ...] : lista cada palavra do work/ep_words.json entre a e b (segundos do episodio) com inicio-fim.
-Serve para achar as bordas exatas dos cortes. Rode de dentro de <episodio>/work (ou pelo Painel: "Ouvir um trecho")."""
+"""palavras.py a:b [a:b ...] : lista cada palavra da transcricao entre a e b (segundos do episodio) com inicio-fim.
+Atalho de "conferencia.py palavras" (inclui a palavra que comecou antes de a e ainda esta sendo falada, marcada com <).
+Rode de dentro de <episodio>/work."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ep
-
-def trecho(W, a, b):
-    return '  '.join(f"{w['w']}({w['t']:.2f}-{w['e']:.2f})" for w in W if a <= w['t'] <= b)
+import conferencia
 
 if __name__ == '__main__':
     try:
         sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
-    W = ep.read_words('ep_words.json')
-    for arg in sys.argv[1:]:
-        a, b = map(float, arg.split(':'))
-        print(f'== {a}-{b}: ' + trecho(W, a, b))
+    for a, b in conferencia._trechos(sys.argv[1:]):
+        print(f'== {a}-{b}: ' + conferencia.fmt_palavras(conferencia.palavras_trecho(a, b)))

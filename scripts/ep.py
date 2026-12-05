@@ -30,14 +30,54 @@ def whisper(wav, out_json, model):
                     '-f', 'null', '-'], check=True, env=env)
 
 
+def whisper_frases(wav, srt, model):
+    """Transcricao por FRASE (como o ouvir.py): mais fiel que a por palavra, que inventa palavras no silencio do fim
+    (ex.: "Tchau, tchau" no lugar de "sabe?"). Devolve [(inicio s, fim s, texto)]."""
+    m = model.replace(':', '\\:')
+    env = dict(os.environ, MSYS2_ARG_CONV_EXCL='*')
+    if os.path.exists(srt):
+        os.remove(srt)
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', wav, '-af', f"whisper=model='{m}':language=pt:queue=3:destination={srt}:format=srt",
+                    '-f', 'null', '-'], check=True, env=env)
+    txt = open(srt, encoding='utf-8', errors='ignore').read()
+    seg = lambda h, mi, s, ms: int(h) * 3600 + int(mi) * 60 + int(s) + int(ms) / 1000
+    return [(seg(h1, m1, s1, ms1), seg(h2, m2, s2, ms2), t.strip().replace('\n', ' '))
+        for h1, m1, s1, ms1, h2, m2, s2, ms2, t in re.findall(
+            r'(\d\d):(\d\d):(\d\d)[,.](\d+) --> (\d\d):(\d\d):(\d\d)[,.](\d+)\s*\n(.*?)(?:\n\n|\n*$)', txt, re.S)]
+
+
+_LINHA = re.compile(r'\{\s*"start":\s*(\d+),\s*"end":\s*(\d+),\s*"text":\s*"(.*)"\s*\}\s*$')
+
+
+def limpa_palavra(t):
+    """Tira as aspas que o whisper grava SEM escape quando a fala e uma citacao ('"eu', 'fiz"', 'livros",')."""
+    return t.replace('\\"', '"').replace('\\\\', '\\').replace('"', '').strip()
+
+
 def read_words(path, fix=None):
+    """LEITOR UNICO das transcricoes (ep_words.json, IGxx_words.json, IGxx_chk*.json). Todo script le por aqui.
+    O whisper grava aspas internas sem escape e ~0,6% das linhas viram JSON invalido (episodio Superdotacao: 172 de 27.595);
+    aqui toda linha e recuperada e as aspas soltas saem da palavra. Aceita tambem o arquivo normalizado (lista JSON, ver normalizar).
+    Devolve [{'w': palavra, 't': inicio s, 'e': fim s}] em ordem."""
+    txt = open(path, encoding='utf-8', errors='ignore').read()
+    if txt.lstrip().startswith('['):
+        return [dict(w, w=(fix or {}).get(w['w'], w['w'])) for w in json.loads(txt)]
     W = []
-    for l in open(path, encoding='utf-8', errors='ignore'):
-        mm = re.match(r'\{\s*"start":\s*(\d+),\s*"end":\s*(\d+),\s*"text":\s*"(.*)"\s*\}\s*$', l.strip())
-        if mm and mm.group(3).strip():
-            w = mm.group(3).strip()
-            W.append({'w': (fix or {}).get(w, w), 't': int(mm.group(1)) / 1000, 'e': int(mm.group(2)) / 1000})
+    for l in txt.splitlines():
+        mm = _LINHA.match(l.strip())
+        if mm:
+            w = limpa_palavra(mm.group(3))
+            if w:
+                W.append({'w': (fix or {}).get(w, w), 't': int(mm.group(1)) / 1000, 'e': int(mm.group(2)) / 1000})
     return W
+
+
+def normalizar(path):
+    """Grava <nome>_ok.json (lista JSON valida, abre em qualquer leitor) ao lado do bruto, que fica como esta. Devolve o caminho."""
+    W = read_words(path)
+    out = re.sub(r'\.json$', '', path) + '_ok.json'
+    json.dump(W, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    return out
 
 
 def run_jsx(local_jsx, log, timeout=300):

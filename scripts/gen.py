@@ -17,10 +17,7 @@ cfg.setdefault('outDir', EE.get('renderDir', 'Cortes/'))
 cfg.setdefault('maskDir', 'Recursos/Mascaras/' + N + '/')
 if not cfg.get('video'):
     cfg['video'] = sorted(glob.glob(EP + 'Rastreados/' + N + ' rastreado - *.mp4'))[-1].replace(chr(92), '/')
-W = []
-for l in open(HERE + N + '_words.json', encoding='utf-8', errors='ignore'):
-    m = re.match(r'\{\s*"start":\s*(\d+),\s*"end":\s*(\d+),\s*"text":\s*"(.*)"\s*\}\s*$', l.strip())
-    if m and m.group(3).strip(): W.append({'w': cfg.get('fix', {}).get(m.group(3).strip(), m.group(3).strip()), 't': int(m.group(1)) / 1000})
+W = ep.read_words(HERE + N + '_words.json', cfg.get('fix', {}))   # leitor unico do kit (recupera as linhas com aspas)
 speech_end = cfg.get('speechEnd') or (W[-1]['t'] + 0.7)
 DUR = round(speech_end + 3.3, 2)
 HIDE = [(0, cfg['hookEnd'])] + ([] if cfg.get('lineStyle') == 'neon' else [(l[0] - 0.05, l[1]) for l in cfg['lines']]) + [(s[0] - 0.05, s[1]) for s in cfg.get('slams', []) + cfg.get('behind', [])] + [(g[1] - 0.05, g[2]) for g in cfg.get('grids', []) if g[0] == 'topic'] + [(f[0] - 0.05, f[1]) for f in cfg.get('flows', [])] + [(e['t0'] - 0.05, e['t1']) for e in cfg.get('ed', {}).get('scenes', [])] + [(i[0] - 0.05, i[4]) for i in (cfg.get('dyn') or {}).get('imp', [])] + [(l[0] - 0.05, l[1]) for l in (cfg.get('dyn') or {}).get('list', [])] + [(l[0] - 0.05, l[1]) for l in (cfg.get('dyn') or {}).get('stamps', [])] + [(a[0] - 0.05, a[6]) for a in (cfg.get('dyn') or {}).get('arrows', []) if cfg.get('arrowHideCaps', True)] + ([(t[0] - 0.05, t[1]) for t in cfg['tags'] if len(t) < 5 or t[4] is None] if cfg.get('tagHideCaps') else []) + [(l[0] - 0.05, l[1]) for l in (cfg.get('dyn') or {}).get('labels', []) if len(l) > 6 and l[6]] + [(speech_end, DUR)]

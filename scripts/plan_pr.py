@@ -1,9 +1,15 @@
 """PASSO 1e — plan_pr.py IG01,IG02 -> work/pr_plan.json: pedaços sem pausas (tempo do episódio), quebrados nas trocas de câmera,
-com posição X (pixels, sequência 1080x1920, escala 178%) para o rosto do plano."""
+com posição X (pixels, sequência 1080x1920, escala 178%) para o rosto do plano.
+Pedaço com "conf": "baixa" = a pessoa NÃO foi achada em pelo menos 2 dos 3 quadros do plano (x centralizado ou incerto):
+o script lista esses planos no fim; confira-os com see_frames depois de montar. Marca a etapa "plano" no versao.py."""
 import json, subprocess, os, sys, re
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ep
+import ep, versao
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
 from PIL import Image
 from rembg import new_session, remove
 E = ep.load(); SRC = E['src']; W = E['work']
@@ -48,16 +54,23 @@ for n in sys.argv[1].split(','):
     pieces, at = [], 0.0
     for a, b in C[n][2]:
         cuts = scenes(a, b); bounds = [a] + cuts + [b]
-        pos = {}
+        pos, conf = {}, {}
         for s0, s1 in zip(bounds[:-1], bounds[1:]):
             xs = [h for t in np.linspace(s0 + 0.1, max(s0 + 0.15, s1 - 0.1), 3) for f in [frame(t)] if f is not None for h in [head_x(f, SIDE.get(n, 'L'))] if h is not None]
             hx = float(np.median(xs)) if xs else 960.0
             pos[round(s0, 3)] = round(max(1080 - 1708.8, min(1708.8, 540 - (hx - 960) * SC / 100)), 1)
+            conf[round(s0, 3)] = len(xs) >= 2
         for x, y in speech(a, b):
             cs = [x] + [c for c in cuts if x + 0.05 < c < y - 0.05] + [y]
             for p0, p1 in zip(cs[:-1], cs[1:]):
                 if p1 - p0 < 0.1: continue
                 key = max(k for k in pos if k <= p0 + 1e-3)
-                pieces.append({'in': round(p0, 3), 'out': round(p1, 3), 'at': round(at, 3), 'x': pos[key]}); at += p1 - p0
+                pc = {'in': round(p0, 3), 'out': round(p1, 3), 'at': round(at, 3), 'x': pos[key]}
+                if not conf[key]: pc['conf'] = 'baixa'
+                pieces.append(pc); at += p1 - p0
     out[n] = pieces; print(n, len(pieces), 'pedaços', round(at, 1), 's', flush=True)
+    baixa = [f"{pc['at']:.1f}-{pc['at'] + pc['out'] - pc['in']:.1f}s" for pc in pieces if pc.get('conf') == 'baixa']
+    if baixa: print(f'   {n}: rosto NAO achado com certeza (x centralizado) nos trechos do corte {", ".join(baixa)} -> conferir com see_frames', flush=True)
 json.dump(out, open(os.path.join(W, 'pr_plan.json'), 'w'))
+for n in sys.argv[1].split(','):
+    versao.marcar(n, 'plano')
