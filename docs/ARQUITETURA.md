@@ -103,3 +103,8 @@ mindmap
 - Edge headless para fotografar o painel: rode com `Start-Process -Wait` (chamado direto no PowerShell, não grava o png).
 - Não há pytest nesta máquina, e não se instala nada sem permissão: os testes usam `unittest` (biblioteca padrão).
 - Edit Link: o comando livre (`execute_extendscript`) pede confirmação no painel dele dentro do Premiere, e se o usuário não aceitar volta "recusou o comando livre" (2026-12-03). Não insistir. Testar a biblioteca `pr_lib.jsx` só com o OK do usuário ou pela Ponte Kit.
+- Premiere (Ponte): `app.project.sequences` NAO esta em ordem de criacao; depois de `clone()` ache a copia pelo id novo (decisao 0003). Toda escrita confere `app.project.path` antes.
+- Premiere nao abre projeto com espaco no nome por `Start-Process exe "<projeto>"`; abra pela associacao do Windows (`os.startfile`/`Invoke-Item`).
+- Ponte: funcoes carregadas por `$.evalFile` dentro do `/eval` ficam no escopo da chamada; `ponte.py recarregar` as poe no `$.global`.
+- **Links `claude://code/new` e `codex://threads/new` ENVIAM o pedido sozinhos** (testado 2026-12-05). Não existe "rascunho para conferir": monte o pedido certo antes de abrir (`scripts/chat.py`). O Codex Desktop aparece no Windows como `ChatGPT.exe`.
+- **fps do vídeo x fps da sequência:** a montagem usa ticks inteiros do fps do VÍDEO (29,97 = 8.475.667.200 ticks por quadro). Se a BASE 9x16 do projeto estiver em outro fps, os quadros não batem: o `montar_ponte.py` para antes de pôr os pedaços (`checar_sequencia`).

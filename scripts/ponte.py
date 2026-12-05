@@ -78,8 +78,14 @@ def chamar(app, funcao, *args, tempo_s=120):
 
 
 def recarregar(app, arquivo=None):
-    arquivo = arquivo or os.path.join(KIT, 'ponte', 'host', 'kit.jsx')
-    return _resultado(_pede(app, '/recarregar', {'arquivo': arquivo}))['resultado']
+    """Recarrega a biblioteca sem reiniciar o programa. O $.evalFile da rota /recarregar roda DENTRO de uma funcao e as
+    funcoes novas nao ficavam visiveis nas chamadas seguintes (2026-12-05): aqui cada kit_* vai para o $.global."""
+    arquivo = (arquivo or os.path.join(KIT, 'ponte', 'host', 'kit.jsx')).replace('\\', '/')
+    src = ('var f = new File(%s); f.encoding = "UTF-8"; f.open("r"); var t = f.read(); f.close(); eval(t);'
+           'var m = t.match(/function\\s+(kit_\\w+)/g) || [], n = 0, i, nm;'
+           'for (i = 0; i < m.length; i++) { nm = m[i].replace(/function\\s+/, ""); $.global[nm] = eval(nm); n++; }'
+           '"ok: " + n + " funcoes"') % json.dumps(arquivo)
+    return eval_script(app, src)
 
 
 def _cli(argv):

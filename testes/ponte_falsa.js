@@ -15,7 +15,10 @@ global.app = { version: '27.0.0', project: { name: '#11.prproj', path: 'D:\\ep\\
 global.BridgeTalk = { appName: 'premierepro' };
 global.CARREGADOS = [];
 global.File = function (p) { this.fsName = p; };
-global.$ = { evalFile: function (f) { CARREGADOS.push(f.fsName); } };
+global.File.prototype.open = function () { return true; };
+global.File.prototype.read = function () { CARREGADOS.push(this.fsName); return fs.readFileSync(this.fsName, 'utf8'); };
+global.File.prototype.close = function () {};
+global.$ = { evalFile: function (f) { CARREGADOS.push(f.fsName); }, global: global };
 vm.runInThisContext(fs.readFileSync(path.join(KIT, 'ponte', 'host', 'kit.jsx'), 'utf8'));
 
 global.window = { __adobe_cep__: {

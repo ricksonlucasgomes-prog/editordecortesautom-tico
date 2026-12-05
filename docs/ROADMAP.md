@@ -14,14 +14,16 @@ O Painel (aba Software) lê este arquivo: fases são títulos `## Fase`, itens s
 - [x] Experimento: biblioteca `pr_lib.jsx` (hoje `ponte/host/kit.jsx`) testada no Premiere aberto (somente leitura: versão, sequências, clipes, enquadramento) (~1 h)
 - [x] Extensão CEP "Ponte Kit" (servidor local + token) para Premiere, instalada por usuário (~2 h)
 - [x] Cliente `scripts/ponte.py` + luz "Ponte" no painel (testado no Premiere 2027 real) (~1 h)
-- [ ] Montar cortes no Premiere pela Ponte (importar, sequência 1080x1920, trechos em quadros exatos) e trocar o `el_montar.py` (~3 h)
-- [ ] Enquadrar pela Ponte (escala/posição por clipe, conversão de escala do ESTADO) e trocar o `el_tf.py` (~1 h)
+- [x] Montar cortes no Premiere pela Ponte (importar, sequência 1080x1920, trechos em quadros exatos): `montar_ponte.py`, provado numa cópia em 2026-12-05 (decisão 0003); falta trocar o `el_montar.py` no manual (~3 h)
+- [x] Enquadrar pela Ponte (escala/posição por clipe) junto com a montagem: `kit_montar` (2026-12-05) (~1 h)
 - [ ] Exportar XML do corte aprovado e quadros PNG para conferência pela Ponte (~1 h)
 - [ ] Ponte no After (resposta direta no lugar de `AfterFX -r` + esperar log) (~2 h)
 - [ ] Manual sem Edit Link/Higgsfield (ficam só de reserva) (~30 min)
 
 ## Fase 2 — Montagem e aprovação no painel · meta 2026-12-10
 - [x] Lista de cortes proposta no painel: player que toca cada corte do vídeo do episódio (sem render), texto, duração; aprovar/tirar/recado (~1 h)
+- [x] Botões "Continuar no Claude Code" / "Continuar no Codex Desktop" com pedido do estado real (corte, versão, rodando, próximo passo): `scripts/chat.py`, testado ao vivo em 2026-12-05 (~1 h)
+- [x] Reconhecer o episódio (vídeo, fps, áudio, projeto; pergunta e guarda) + perfis de cliente: `midia.py`, `perfis/`, provado também a 29,97 no #142 (decisão 0004) (~2 h)
 - [ ] Botão "Montar no Premiere os cortes aprovados" (refina → conferir → plan_pr → Ponte) (~2 h)
 - [ ] Botão "Levar ao After" por corte, encadeando XML → reframe → rastrear → transcrever (~2 h)
 - [ ] Ouvir/ver uma emenda no player com ajuste fino da borda (arrastar início/fim) (~2 h)

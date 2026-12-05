@@ -1,0 +1,16 @@
+{
+ "nome": "Sem Groselha",
+ "procurar": [
+  "sem groselha"
+ ],
+ "brandLine": "{titulo}",
+ "palette": {
+  "red": "#FF3B30",
+  "gold": "#FF7A1A",
+  "blue": "#00E0A4",
+  "spoken": "#F5F2EA"
+ },
+ "orientacao": {
+  "anuncios": "O canal põe propaganda do curso do convidado com QR code (câmera frontal) algumas vezes no episódio, e a volta é um corte seco de câmera: confira com quadros a cada 0,5 s onde o QR some antes de fixar a borda, e trave essa borda."
+ }
+}

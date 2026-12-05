@@ -19,10 +19,10 @@ INVENTADO = re.compile(r'(?i)inscrev|sininho|curt(ir|a)|tchau|at[eé] mais|pr[o�
                        r'^e a[ií]\W*$|^e a gente vai ver|^e n[aã]o [eé] isso')
 
 
-def juntar(trechos, src, wav):
+def juntar(trechos, src, wav, faixa=0):
     ins, cat = [], ''
     for i, (a, b) in enumerate(trechos):
-        ins += ['-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', src]; cat += f'[{i}:a]'
+        ins += ['-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', src]; cat += f'[{i}:a:{faixa}]'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', f'{cat}concat=n={len(trechos)}:v=0:a=1,apad=pad_dur=2',
                     '-ac', '1', '-ar', '16000', wav], check=True)
 
@@ -51,7 +51,7 @@ if __name__ == '__main__':
             os.makedirs('conferencia', exist_ok=True); base = f'conferencia/{n}_montado_{marca}'
         else:
             trechos = C[n][2]; base = f'{n}_chk'
-        juntar(trechos, E['src'], base + '.wav')
+        juntar(trechos, E['src'], base + '.wav', int((E.get('escolhas') or {}).get('audio') or 0))
         dur = sum(b - a for a, b in trechos)
         cab = f'# {n} v{v} - marca dos tempos {marca} - {"MONTADO (pedacos do pr_plan, em quadros)" if montado else "selecao (cortes.json)"} - {dur:.1f} s'
         if montado:

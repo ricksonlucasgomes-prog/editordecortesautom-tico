@@ -38,7 +38,7 @@ Estrutura de pastas do episódio (exemplo `D:\Podcast assego\#141\`):
   #141.prproj                Premiere (o usuário abre)
   Assego 141.aep             After (os scripts criam/abrem)
   work\                      ← TODOS os scripts rodam daqui
-    ep.json                  configuração (copie de exemplos\ep.json)
+    ep.json                  configuração (crie com scripts\midia.py <episódio> --perfil <cliente> --gravar)
     motion\                  cfg, palavras e scripts gerados para o After
   Rastreados\                vídeos 1080x1920 com o rosto rastreado
   Recursos\Broll\            fotos e vídeos de B-roll
@@ -102,7 +102,9 @@ O lançador (`editar_cortes.ps1`, usado pelos .bat) ainda faz, antes de abrir a 
   - O `editar_cortes.ps1` agora abre o Painel de Cortes (8766) em vez do painel antigo (8765).
 - **Lembrete automático (só Claude)**: `--settings claude_settings.json` liga o gancho `hooks\lembrete_estado.py`. Se algum arquivo de `work\` mudou depois do ESTADO, o Claude é barrado UMA vez ao parar e precisa atualizar ESTADO e DIÁRIO. O Codex não tem isso: atualize por conta própria.
 
-`ep.json`: `epDir`, `source` (nome do vídeo), `prproj` (o projeto do Premiere que abre: com ele, uma cópia guardada na raiz nunca troca o projeto), `aep`, `travas` (bordas que o refina não pode mover, ver 1c), `renderDir`, `ep`, `brandLine` (rodapé da tela final), `palette`, `fonts` e `sides` (ver o passo 1e).
+**Episódio novo:** `python "D:/Kit Cortes/scripts/midia.py" "<episódio>"` reconhece o vídeo (resolução, fps, duração, faixas de áudio) e os projetos. Quando há mais de um vídeo, projeto ou faixa de áudio, ele PERGUNTA: pergunte ao usuário e grave com `--escolha source=… / prproj=… / audio=N`. Depois `--perfil <cliente> --gravar` cria o `work\ep.json` com as cores, fontes, legenda e rodapé do cliente. Perfis ficam em `perfis\` (`python scripts\perfil.py` lista), e o que o episódio já tem escrito nunca é trocado. Os avisos (fps variável, vídeo fora de 1920x1080) valem como dúvida de enquadramento. A montagem (`montar_ponte.py`) PARA se a sequência BASE 9x16 do projeto não tiver o fps do vídeo.
+
+`ep.json`: `perfil`, `midia` (o que o midia.py mediu), `escolhas` (respostas: vídeo, projeto, faixa de áudio), `epDir`, `source` (nome do vídeo), `prproj` (o projeto do Premiere que abre: com ele, uma cópia guardada na raiz nunca troca o projeto), `aep`, `travas` (bordas que o refina não pode mover, ver 1c), `renderDir`, `ep`, `brandLine` (rodapé da tela final), `palette`, `fonts` e `sides` (ver o passo 1e).
 
 Requisitos: Python 3 com `numpy`, `pillow` e `rembg`; `ffmpeg` com o filtro whisper e o modelo `ggml-medium.bin` (caminho em `ep.json` → `whisperModel`); After Effects aberto; Git Bash para o `run_jsx.sh`. Fontes: Anton, Montserrat e Bahnschrift.
 

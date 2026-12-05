@@ -1,4 +1,4 @@
-﻿# Editar Cortes - abre o Claude ou o Codex pronto para editar um episodio de podcast.
+﻿# Editar Cortes - abre o Claude (app Claude Desktop, aba Code) ou o Codex (app Codex Desktop, aba Code) pronto para editar um episodio de podcast.
 #   sem parametros ........ menu: escolher o episodio e a tarefa
 #   -Ep <pasta> ........... pula o menu do episodio
 #   -Continuar ............ pula o menu da tarefa: retoma do PROXIMO PASSO de work\ESTADO.md
@@ -20,6 +20,27 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 $KIT  = 'D:\Kit Cortes'
 $BASE = 'D:\Podcast assego'
 $PY   = 'C:\Users\ricks\AppData\Local\Programs\Python\Python312\python.exe'
+
+# Claude e Codex abrem nos apps Desktop (regra do usuario: acompanhar pelo celular com o Remote Control):
+# com o episodio ja escolhido, nada fica no terminal (nem menu, nem Enter).
+# Este script se reabre escondido e fecha a janela visivel (vale para os .bat e para o Painel). So Start-Process
+# -WindowStyle Hidden esconde de verdade: o "start" do cmd e o -WindowStyle Hidden do powershell ainda abrem aba no Windows Terminal.
+$escondido = $env:KIT_ESCONDIDO -eq '1'
+if ($Ep -and -not $escondido -and -not $Simular -and -not $SoPreparar) {
+  $argv = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
+  foreach ($p in $PSBoundParameters.GetEnumerator()) {
+    if ($p.Value -is [switch]) { if ($p.Value) { $argv += "-$($p.Key)" } }
+    else { $argv += "-$($p.Key)"; $argv += '"' + (([string]$p.Value) -replace '"', "'").TrimEnd('\') + '"' }
+  }
+  $env:KIT_ESCONDIDO = '1'
+  Start-Process powershell -WindowStyle Hidden -ArgumentList $argv
+  [Environment]::Exit(0)
+}
+$perguntar = -not $Direto -and -not $escondido   # escondido nao ha terminal: avisos viram caixa de mensagem
+function Show-Caixa([string]$txt, [string]$botoes = 'OK') {
+  Add-Type -AssemblyName System.Windows.Forms
+  return [string][Windows.Forms.MessageBox]::Show($txt, 'Editar Cortes', $botoes, 'Warning')
+}
 $Host.UI.RawUI.WindowTitle = "Editar Cortes ($Agente)"
 Clear-Host
 Write-Host ""
@@ -45,7 +66,10 @@ if ($Ep) {
   if ($r -match '^[1-9]$' -and [int]$r -le $eps.Count) { $ep = $eps[[int]$r - 1].FullName }
   else { $ep = (Read-Host "  Caminho da pasta do episodio").Trim('"', ' ').TrimEnd('\') }
 }
-if (-not (Test-Path -LiteralPath $ep)) { Write-Host "  Pasta nao encontrada: $ep" -ForegroundColor Red; Read-Host "  Enter para sair"; exit }
+if (-not (Test-Path -LiteralPath $ep)) {
+  if ($escondido) { [void](Show-Caixa "Pasta nao encontrada:`n$ep"); exit }
+  Write-Host "  Pasta nao encontrada: $ep" -ForegroundColor Red; Read-Host "  Enter para sair"; exit
+}
 $nome = Split-Path $ep -Leaf
 New-Item -ItemType Directory -Force -Path (Join-Path $ep 'work') | Out-Null
 
@@ -83,7 +107,7 @@ Atualizado: $hoje
 Etapa do FLUXO: 0 - preparacao do episodio (ainda nao ha work\ep.json nem transcricao).
 
 ## PROXIMO PASSO
-Episodio novo: criar work\ep.json a partir de D:\Kit Cortes\exemplos\ep.json (achar o video do episodio na pasta), transcrever o episodio inteiro em segundo plano (transcrever_ep.py), conferir quanto do video tem tabelas/janelinhas do editor original, propor a lista de cortes (ate 60 s, gancho forte, inicio-meio-fim) e PARAR para o usuario aprovar.
+Episodio novo: reconhecer o episodio com D:\Kit Cortes\scripts\midia.py <pasta> (se ele perguntar algo, pergunte ao usuario; perfil do cliente: perfil.py lista) e gravar work\ep.json com --perfil <cliente> --gravar, transcrever o episodio inteiro em segundo plano (transcrever_ep.py), conferir quanto do video tem tabelas/janelinhas do editor original, propor a lista de cortes (ate 60 s, gancho forte, inicio-meio-fim) e PARAR para o usuario aprovar.
 
 ## Cortes
 | Corte | Titulo | Premiere | After | B-roll | QA | Render |
@@ -92,18 +116,13 @@ Episodio novo: criar work\ep.json a partir de D:\Kit Cortes\exemplos\ep.json (ac
 }
 foreach ($a in 'Claude', 'Codex') {
   $bat = Join-Path $ep "CONTINUAR EDICAO - $a.bat"
-  $txt = "@echo off`r`nchcp 65001 >nul`r`nrem Abre a IA ($a) ja no ponto em que a edicao parou (work\ESTADO.md).`r`npowershell -NoExit -ExecutionPolicy Bypass -File `"$KIT\editar_cortes.ps1`" -Agente $($a.ToLower()) -Ep `"%~dp0.`" -Continuar`r`n"
+  # Os dois abrem no app Desktop (aba Code): o script se reabre escondido; -NoProfile so encurta o tempo da janela preta.
+  $onde, $ps = "$a Desktop, aba Code", 'powershell -NoProfile'
+  $txt = "@echo off`r`nchcp 65001 >nul`r`nrem Abre a IA ($onde) ja no ponto em que a edicao parou (work\ESTADO.md).`r`n$ps -ExecutionPolicy Bypass -File `"$KIT\editar_cortes.ps1`" -Agente $($a.ToLower()) -Ep `"%~dp0.`" -Continuar`r`n"
   [IO.File]::WriteAllText($bat, $txt, (New-Object Text.ASCIIEncoding))
 }
-# ---------- Painel de Cortes (http://localhost:8766): passa a mostrar este episodio; abre se ainda nao estiver rodando ----------
-try {
-  if (-not $env:KIT_TESTE) { [IO.File]::WriteAllText("$KIT\painel\episodio_atual.txt", $ep, (New-Object Text.UTF8Encoding($false))) }
-  $tcp = New-Object Net.Sockets.TcpClient; $no_ar = $false
-  try { $tcp.Connect('127.0.0.1', 8766); $no_ar = $true } catch {} finally { $tcp.Close() }
-  if (-not $no_ar -and -not $SoPreparar -and -not $Direto -and (Test-Path -LiteralPath "$KIT\Painel de Cortes.exe")) {
-    Start-Process -FilePath "$KIT\Painel de Cortes.exe"
-  }
-} catch { Write-Host "  (painel nao abriu: $_)" -ForegroundColor DarkGray }
+# Painel de Cortes DESINSTALADO em 2026-12-05 (pedido do usuario): o lancador nao abre mais o painel.
+# O codigo continua em painel\ caso o usuario queira retomar um dia.
 if ($SoPreparar) { Write-Host "  Arquivos de passagem prontos em $ep" -ForegroundColor Green; exit }
 
 # ---------- 3. trava: uma IA por vez neste episodio ----------
@@ -117,7 +136,11 @@ if (Test-Path -LiteralPath $trava) {
     $p = Get-Process -Id ([int]$t.pid) -ErrorAction SilentlyContinue
     if ($p -and $p.ProcessName -match 'powershell|pwsh') { $viva = $true }
   }
-  if ($viva -and $Direto) {
+  if ($viva -and $escondido -and -not $Direto) {
+    # pelo Painel (-Direto) a pergunta ja foi feita na pagina; pelo .bat ela vira caixa de mensagem
+    $r = Show-Caixa ("Este episodio JA ESTA sendo editado pelo {0} desde {1} (outra janela aberta).`nDuas IAs no mesmo episodio estragam o trabalho uma da outra.`n`nAbrir o {2} mesmo assim?" -f $t.agente, $t.inicio, $Agente) 'YesNo'
+    if ($r -ne 'Yes') { exit }
+  } elseif ($viva -and $Direto) {
     Write-Host ("  ATENCAO: o {0} ja esta editando este episodio desde {1} em outra janela. Feche a outra antes de continuar." -f $t.agente, $t.inicio) -ForegroundColor Red
   } elseif ($viva) {
     Write-Host ""
@@ -159,23 +182,26 @@ function Read-Tarefa {
   return (Read-Host "  Numero").Trim()
 }
 $recado = $Recado.Trim()
-if ($Tarefa) { $op = $Tarefa } elseif ($Continuar) { $op = '1' } else { $op = Read-Tarefa }
-if ($Direto) { Show-Estado }
-while (-not $Direto -and ($op -eq '1' -or $op -eq '')) {
+if ($Tarefa) { $op = $Tarefa } elseif ($Continuar -or $escondido) { $op = '1' } else { $op = Read-Tarefa }
+if ($Direto -and -not $escondido) { Show-Estado }
+while ($perguntar -and ($op -eq '1' -or $op -eq '')) {
   $op = '1'
   Show-Estado
   Write-Host "  Enter = continuar daqui    N = deixar um recado para a IA    T = escolher outra tarefa" -ForegroundColor White
-  $r = (Read-Host "  Escolha").Trim()
+  $r = ([string](Read-Host "  Escolha")).Trim()
   if ($r -match '^[nN]') { $recado = (Read-Host "  Recado (uma linha)").Trim(); break }
   elseif ($r -match '^[tT]') { $op = Read-Tarefa }
   else { break }
 }
 $ig = $Corte.Trim().ToUpper()
-if ($op -in '4','5','6','7' -and -not $ig) { $ig = (Read-Host "  Qual corte? (ex.: IG03)").Trim().ToUpper() }
+if ($op -in '4','5','6','7' -and -not $ig) {
+  if ($escondido) { [void](Show-Caixa "Esta tarefa precisa do corte (ex.: -Corte IG03)."); exit }
+  $ig = (Read-Host "  Qual corte? (ex.: IG03)").Trim().ToUpper()
+}
 
 $base = "Episodio: $ep (pasta raiz: salve tudo aqui dentro). Leia o manual D:\Kit Cortes\AGENTS.md inteiro, depois work\ESTADO.md e work\DIARIO.md. Ao terminar a etapa, atualize work\ESTADO.md (novo PROXIMO PASSO e tabela dos cortes) e o DIARIO."
 switch ($op) {
-  '2' { $tarefa = "Episodio novo. Crie work\ep.json a partir de D:\Kit Cortes\exemplos\ep.json (descubra o video do episodio na pasta), transcreva o episodio inteiro em segundo plano (transcrever_ep.py), leia a transcricao e proponha os cortes: ate 60 s com a tela final, inicio, meio e fim, gancho forte. Me mostre a lista numerada com assunto, trecho e duracao de cada um. Nao monte nada. PARE." }
+  '2' { $tarefa = "Episodio novo. Reconheca o episodio com D:\Kit Cortes\scripts\midia.py <pasta> (se ele perguntar qual video, projeto ou faixa de audio, me pergunte) e crie work\ep.json com --perfil <cliente> --gravar (perfil.py lista os clientes), transcreva o episodio inteiro em segundo plano (transcrever_ep.py), leia a transcricao e proponha os cortes: ate 60 s com a tela final, inicio, meio e fim, gancho forte. Me mostre a lista numerada com assunto, trecho e duracao de cada um. Nao monte nada. PARE." }
   '3' { $tarefa = "Os cortes da lista estao aprovados. Faca o PASSO 1 do manual: refina.py, conferir.py (leia cada texto e corrija emendas ruins), plan_pr.py e monte TODAS as sequencias verticais no Premiere (Higgsfield) e enquadre o rosto (Edit Link em lote). Confira 2 quadros por corte. Me mostre a lista final com duracao. PARE." }
   '4' { $tarefa = "O corte $ig esta aprovado no Premiere (posso ter feito ajustes). Faca o PASSO 3 do manual para o ${ig}: exportar o XML, xml_reframe, rastrear (em segundo plano; confira a duracao), transcrever (corte muleta no fim pelo speechEnd), mascaras, escrever a cfg na densidade do exemplos\IG01_cfg.json, gen.py $ig --run e qa.py $ig. Olhe TODAS as folhas, corrija o que estiver errado e me mostre o resultado. Sem B-roll ainda. PARE." }
   '5' { $tarefa = "Faca o PASSO 4 do manual para o ${ig}: proponha os B-rolls (momento, o que e dito, imagem, fonte, resolucao) e o objeto PNG do gancho. Use primeiro o que esta em Brolls e Recursos\Broll. Espere minha autorizacao antes de baixar. Depois: IGxx_broll.json, broll.py, qa.py e me mostre as folhas. PARE." }
@@ -213,28 +239,46 @@ Write-Check (Test-Path -LiteralPath $PY) 'Python do kit' "nao achei $PY"
 if ($avisos.Count) {
   $prompt += " AVISOS DA CHECAGEM DE ABERTURA (resolva com o usuario antes do passo que depender disso): " + ($avisos -join '; ') + '.'
   Write-Host "  Avisos acima foram passados para a IA." -ForegroundColor Yellow
-  if (-not $Direto) { Write-Host "  Enter para seguir mesmo assim (ou feche a janela)." -ForegroundColor Yellow; Read-Host | Out-Null }
+  if ($perguntar) { Write-Host "  Enter para seguir mesmo assim (ou feche a janela)." -ForegroundColor Yellow; Read-Host | Out-Null }
 }
 
-# ---------- 6. abrir a IA (com a trava ligada) ----------
+# ---------- 6. abrir a IA ----------
 if ($Simular) { Write-Host ""; Write-Host "  [ENSAIO] pedido que iria para o ${Agente}:" -ForegroundColor Magenta; Write-Output $prompt; exit }
 Set-Location -LiteralPath $ep
-$info = [ordered]@{ agente = $Agente; inicio = (Get-Date -Format 'dd/MM HH:mm'); pid = $PID; tarefa = $op }
-[IO.File]::WriteAllText($trava, ($info | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding($false)))
-Write-Host ""
-Write-Host "  Abrindo o $Agente em $ep ..." -ForegroundColor Green
-Write-Host ""
-try {
-  if ($Agente -eq 'codex') {
-    $promptCodex = "Suas regras de trabalho estao em D:\Kit Cortes\claude_papel.md: leia e siga. " + $prompt
-    codex --no-daemon --cd "$ep" --add-dir "$KIT" --sandbox danger-full-access --ask-for-approval on-request "$promptCodex"
-  } else {
-    # o pedido vai PRIMEIRO: --add-dir aceita varias pastas e engoliria o pedido se viesse depois
-    # --settings liga o lembrete automatico (hooks\lembrete_estado.py): antes de parar, o Claude atualiza ESTADO e DIARIO
-    claude "$prompt" --append-system-prompt-file "$KIT\claude_papel.md" --settings "$KIT\claude_settings.json" --permission-mode acceptEdits --add-dir "$KIT"
+$papel = "Suas regras de trabalho estao em D:\Kit Cortes\claude_papel.md: leia e siga. "
+if ($Agente -eq 'claude') {
+  # Claude: app Claude Desktop (aba Code), ja na pasta do episodio; o app ENVIA o pedido sozinho (testado 2026-12-05).
+  # O app nao aceita as opcoes do terminal; elas viram configuracao do episodio (.claude\settings.local.json):
+  # o lembrete de ESTADO/DIARIO (claude_settings.json), o modo acceptEdits e a pasta do kit como pasta extra.
+  # Sem trava: a sessao vive no app e nao ha janela para vigiar.
+  try {
+    . "$KIT\claude_desktop.ps1"
+    Open-ClaudeDesktop -Pasta $ep -Pedido ($papel + $prompt) -Configuracao "$KIT\claude_settings.json" -PastasExtras $KIT
+  } catch {
+    if ($escondido) { [void](Show-Caixa "Nao consegui abrir o Claude Desktop:`n$_"); exit 1 }
+    throw
   }
-} finally {
-  Remove-Item -LiteralPath $trava -Force -ErrorAction SilentlyContinue
-  Write-Host ""
-  Write-Host "  Sessao encerrada. Para retomar: dois cliques em 'CONTINUAR EDICAO' na pasta do episodio." -ForegroundColor Cyan
+  if (-not $escondido) {
+    Write-Host ""
+    Write-Host "  Claude Desktop aberto (aba Code) em $ep." -ForegroundColor Green
+    Write-Host "  O pedido ja foi ENVIADO sozinho: acompanhe no app ou pelo celular (Remote Control). Esta janela fecha sozinha." -ForegroundColor Cyan
+    Start-Sleep -Seconds 6
+  }
+  [Environment]::Exit(0)
 }
+# Codex: app Codex Desktop (aba Code), ja na pasta do episodio; o app ENVIA o pedido sozinho (link codex://threads/new, testado 2026-12-05).
+# Sem trava: a sessao vive no app. As permissoes do Codex ficam nas configuracoes do proprio app.
+try {
+  . "$KIT\claude_desktop.ps1"
+  Open-CodexDesktop -Pasta $ep -Pedido ($papel + "Pasta do kit (scripts e manual): $KIT. " + $prompt)
+} catch {
+  if ($escondido) { [void](Show-Caixa "Nao consegui abrir o Codex Desktop:`n$_"); exit 1 }
+  throw
+}
+if (-not $escondido) {
+  Write-Host ""
+  Write-Host "  Codex Desktop aberto (aba Code) em $ep." -ForegroundColor Green
+  Write-Host "  O pedido ja foi ENVIADO sozinho: acompanhe no app. Esta janela fecha sozinha." -ForegroundColor Cyan
+  Start-Sleep -Seconds 6
+}
+[Environment]::Exit(0)

@@ -1,0 +1,16 @@
+{
+ "nome": "Além da Ciência",
+ "procurar": [
+  "alem da ciencia"
+ ],
+ "brandLine": "ALÉM DA CIÊNCIA · {ep}",
+ "palette": {
+  "red": "#FF3B30",
+  "gold": "#FF7A1A",
+  "blue": "#00E0A4",
+  "spoken": "#F5F2EA"
+ },
+ "orientacao": {
+  "anuncios": "O canal põe uma faixa fixa de propaganda com QR code no canto de baixo à direita em quase todo o episódio (x 1205–1825, y 815–1055). A 178% ela entra no vertical: meça num quadro com grade e use a escala que a deixa de fora (no #11, ~240% com o topo do vídeo no topo). Enquadramento PRECISA de conferência."
+ }
+}

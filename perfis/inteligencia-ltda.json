@@ -1,0 +1,16 @@
+{
+ "nome": "Inteligência Ltda",
+ "procurar": [
+  "inteligencia ltda"
+ ],
+ "brandLine": "INTELIGÊNCIA LTDA · {ep}",
+ "palette": {
+  "gold": "#3DA5FF",
+  "blue": "#3DA5FF",
+  "spoken": "#F5F2EA"
+ },
+ "orientacao": {
+  "anuncios": "O plano aberto da mesa tem uma faixa de anúncio no rodapé: nesses planos use escala ~250% com y ~1260 (x recalculado para o rosto).",
+  "outros": "Rosto grande no quadro: selo do nome no peito (tagY ~1510), abaixo da legenda. Se a cabeça estiver no topo do quadro, troque palavra atrás da cabeça por legenda de impacto."
+ }
+}

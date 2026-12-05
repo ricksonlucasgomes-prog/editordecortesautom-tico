@@ -52,7 +52,7 @@ def amostras(a, b):
         with wave.open('ep_16k.wav', 'rb') as w:
             w.setpos(int(round(a * SR))); raw = w.readframes(int(round((b - a) * SR)))
     else:
-        raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', ep.load()['src'], '-vn',
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{a:.3f}', '-t', f'{b - a:.3f}', '-i', ep.load()['src'], *ep.faixa_audio(ep.load()), '-vn',
                               '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True).stdout
     return a, np.frombuffer(raw, np.int16).astype(float)
 

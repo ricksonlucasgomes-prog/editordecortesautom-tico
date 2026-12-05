@@ -84,8 +84,9 @@ class Ponte(unittest.TestCase):
             ponte.eval_script('pr', 'DEMORA', tempo_s=0.3)
 
     def test_recarregar_carrega_a_biblioteca_do_kit(self):
-        self.assertEqual(ponte.recarregar('pr'), 'ok')
+        self.assertRegex(ponte.recarregar('pr'), r'^ok: \d+ funcoes$')
         self.assertTrue(ponte.eval_script('pr', 'CARREGADOS[CARREGADOS.length - 1]').endswith('ponte/host/kit.jsx'))
+        self.assertEqual(ponte.eval_script('pr', 'typeof kit_montagem + " " + typeof kit_sequencia'), 'function function')
 
     def test_programa_sem_ponte_responde_desligado(self):
         self.assertFalse(ponte.ligada('ae'))

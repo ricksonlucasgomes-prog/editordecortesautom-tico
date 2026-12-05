@@ -21,6 +21,12 @@ def load():
     return E
 
 
+def faixa_audio(E):
+    """['-map', '0:a:N'] da faixa de audio escolhida (midia.py, ep.json escolhas.audio); vazio = a primeira."""
+    n = (E.get('escolhas') or {}).get('audio')
+    return ['-map', '0:a:%d' % int(n)] if str(n).isdigit() and int(n) > 0 else []
+
+
 def whisper(wav, out_json, model):
     """Transcrição por palavra (whisper.cpp via ffmpeg). Saída: linhas JSON {"start":ms,"end":ms,"text":"..."}."""
     m = model.replace(':', '\\:')

@@ -1,0 +1,49 @@
+{
+ "nome": "Padrão (podcast novo)",
+ "procurar": [],
+ "sobre": "Ponto de partida de um cliente novo. Para um cliente fixo, copie este arquivo para perfis/<cliente>.json e mude só o que for diferente: o que faltar no perfil do cliente vem daqui.",
+ "brandLine": "{ep}",
+ "palette": {
+  "red": "#FF3B30",
+  "gold": "#3DA5FF",
+  "blue": "#3DA5FF",
+  "spoken": "#F5F2EA"
+ },
+ "fonts": {
+  "head": "Anton-Regular",
+  "bold": "Montserrat-Black",
+  "semi": "Montserrat-ExtraBold"
+ },
+ "legenda": {
+  "heavy": true,
+  "maxWords": 1,
+  "capSize": 150,
+  "lineStyle": "neon",
+  "neonY": 1150
+ },
+ "telaFinal": {
+  "segundos": 3.3,
+  "cta": [
+   "E PRA VOCÊ,",
+   "…",
+   "…?"
+  ],
+  "comentaAqui": true
+ },
+ "cortes": {
+  "quantidade": [
+   8,
+   12
+  ],
+  "duracao": [
+   30,
+   57
+  ],
+  "maximoComTelaFinal": 60
+ },
+ "orientacao": {
+  "vinhetas": "Não comece nem termine corte em vinheta, abertura ou transição do canal.",
+  "anuncios": "Fora de qualquer trecho com propaganda, QR code, merchan ou tela do editor original. Na volta da propaganda, confira o quadro exato em que ela some e trave a borda (ep.json travas).",
+  "outros": "Gancho forte nos primeiros 3 s; começo, meio e fim; nada de afirmação perigosa sem conferir."
+ }
+}
