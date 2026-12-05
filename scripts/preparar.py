@@ -15,6 +15,7 @@ import ctypes, json, os, re, subprocess, sys, time
 from contextlib import contextmanager
 from ctypes import wintypes
 import errno
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import midia, perfil as perfis
@@ -504,8 +505,29 @@ def e_abrir(and_, ep, work, op, ap, E):
 
 
 # ---------- principal ----------
+def pasta_do_episodio(caminho):
+    """(pasta, '') da raiz do episódio, ou (None, aviso). Aceita o vídeo, o projeto ou a pasta work arrastados;
+    recusa o disco inteiro e a pasta do kit, onde o preparo criaria outra pasta work."""
+    p = Path(os.path.abspath(caminho))
+    if p.is_file() and p.suffix.lower() in midia.VIDEOS + ('.prproj', '.aep'):
+        p = p.parent
+    elif p.is_dir() and p.name.lower() == 'work':
+        p = p.parent
+    if not p.is_dir():
+        return None, 'Escolha a pasta do episódio (a que tem o vídeo e o projeto), ou arraste o vídeo dele.'
+    if p.parent == p:
+        return None, f'{p} é o disco inteiro. Escolha a pasta do episódio, com o vídeo e o projeto dentro.'
+    if (p / 'scripts' / 'preparar.py').is_file():
+        return None, 'Essa é a pasta do Kit Cortes. Escolha a pasta do episódio, com o vídeo e o projeto dentro.'
+    return p, ''
+
+
 def preparar(ep, op):
-    ep = os.path.abspath(ep).rstrip('\\/'); work = os.path.join(ep, 'work'); os.makedirs(work, exist_ok=True)
+    pasta, aviso = pasta_do_episodio(ep)
+    if not pasta:
+        print(aviso)
+        return 1
+    ep = str(pasta); work = os.path.join(ep, 'work'); os.makedirs(work, exist_ok=True)
     with travar(work) as livre:
         if not livre:
             print('Ja estou preparando este episodio. Acompanhe em work\\preparar.json.')

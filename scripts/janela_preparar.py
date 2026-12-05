@@ -186,7 +186,7 @@ class Janela:
         origem.columnconfigure(0, weight=1)
         self.texto(origem, 'Episódio', peso='bold').grid(row=0, column=0, sticky='w')
         self.texto(origem, 'Perfil do cliente', peso='bold').grid(row=0, column=2, sticky='w', padx=(15, 0))
-        self.dica = self.texto(origem, 'Arraste a pasta para a janela ou escolha no Explorador', cor=SUAVE)
+        self.dica = self.texto(origem, 'Arraste a pasta ou o vídeo do episódio para a janela, ou escolha no Explorador', cor=SUAVE)
         self.dica.grid(row=1, column=0, sticky='ew', padx=(0, 8))
         self.escolher_btn = ttk.Button(origem, text='Escolher pasta…', command=self.escolher)
         self.escolher_btn.grid(row=1, column=1)
@@ -286,9 +286,9 @@ class Janela:
     def selecionar(self, caminho):
         if self.processo:
             return
-        pasta = Path(caminho).resolve()
-        if not pasta.is_dir():
-            self.aviso = 'Escolha a pasta que contém o vídeo e o projeto do episódio.'
+        pasta, aviso = preparar.pasta_do_episodio(caminho)
+        if not pasta:
+            self.aviso = aviso
             self.refletir()
             return
         self.episodio = pasta

@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import unittest
@@ -15,6 +16,40 @@ sys.path.insert(0, os.path.join(KIT, 'scripts'))
 import preparar
 import ponte
 import versao
+
+
+class PastaDoEpisodio(unittest.TestCase):
+    """Sondagem 2026-12-05: o vídeo arrastado era recusado; work, disco e kit eram aceitos e ganhavam outra pasta work."""
+    def setUp(self):
+        self.ep = Episodio()
+        self.addCleanup(self.ep.apaga)
+        self.pasta = Path(self.ep.ep)
+
+    def test_video_projeto_ou_pasta_work_levam_a_pasta_do_episodio(self):
+        for nome in ('Episódio 141.MP4', 'Episódio.prproj'):
+            (self.pasta / nome).write_bytes(b'')
+            self.assertEqual(preparar.pasta_do_episodio(self.pasta / nome), (self.pasta, ''), nome)
+        self.assertEqual(preparar.pasta_do_episodio(self.ep.work), (self.pasta, ''))
+        self.assertEqual(preparar.pasta_do_episodio(self.pasta), (self.pasta, ''))
+
+    def test_recusa_disco_kit_arquivo_comum_e_pasta_ausente(self):
+        (self.pasta / 'notas.txt').write_text('', encoding='utf-8')
+        for caminho, trecho in [('D:\\', 'disco inteiro'), (KIT, 'pasta do Kit Cortes'),
+                                (self.pasta / 'notas.txt', 'pasta do episódio'), (self.pasta / 'sumiu', 'pasta do episódio')]:
+            pasta, aviso = preparar.pasta_do_episodio(caminho)
+            self.assertIsNone(pasta, caminho)
+            self.assertIn(trecho, aviso)
+
+    def test_linha_de_comando_nao_cria_work_no_disco_nem_no_kit(self):
+        if not os.path.exists(os.path.join(KIT, 'work')):  # se a proteção quebrar, não deixa sujeira no kit
+            self.addCleanup(lambda: shutil.rmtree(os.path.join(KIT, 'work'), ignore_errors=True))
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            self.assertEqual(preparar.preparar(KIT, {}), 1)
+        self.assertIn('pasta do Kit Cortes', saida.getvalue())
+        self.assertFalse(os.path.exists(os.path.join(KIT, 'work')))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(preparar.preparar(self.ep.work, {'sem_premiere': True}), 3)
+        self.assertFalse(os.path.exists(os.path.join(self.ep.work, 'work')))
 
 
 class Preparar(unittest.TestCase):
